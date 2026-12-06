@@ -7,8 +7,8 @@
     <!-- 試作なので検索には載せない（サイトのどのページからもリンクしていない） -->
     <meta name="robots" content="noindex, nofollow">
     <title>FaceVoice Studio — 発声フォーム＆音響分析</title>
-    <link rel="icon" type="image/svg+xml" href="img/facevoice_icon.svg?v=2">
-    <link rel="apple-touch-icon" href="img/facevoice_icon_180.png?v=1">
+    <link rel="icon" type="image/svg+xml" href="img/facevoice_icon.svg?v=3">
+    <link rel="apple-touch-icon" href="img/facevoice_icon_180.png?v=2">
     <meta name="apple-mobile-web-app-title" content="FaceVoice Studio">
     <meta name="theme-color" content="#f4f6f8" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#11151a" media="(prefers-color-scheme: dark)">
@@ -80,33 +80,12 @@
         <header class="app-header">
             <div class="app-brand">
                 <span class="brand-mark" aria-hidden="true">
-                    <!-- アプリのアイコン (2026-12-06 から くちびる型: 口のまわりの点と、声の線)。img/facevoice_icon.svg と同じ形 -->
-                    <svg viewBox="0 0 100 100" fill="currentColor">
-                        <circle cx="85" cy="50" r="3.9"></circle>
-                        <circle cx="15" cy="50" r="3.9"></circle>
-                        <circle cx="79.93" cy="39.93" r="2.3"></circle>
-                        <circle cx="20.07" cy="39.93" r="2.3"></circle>
-                        <circle cx="72.69" cy="31.3" r="2.3"></circle>
-                        <circle cx="27.31" cy="31.3" r="2.3"></circle>
-                        <circle cx="62.5" cy="27" r="2.7"></circle>
-                        <circle cx="37.5" cy="27" r="2.7"></circle>
-                        <circle cx="55.81" cy="30.48" r="1.9"></circle>
-                        <circle cx="44.19" cy="30.48" r="1.9"></circle>
-                        <circle cx="50" cy="35.5" r="3.9"></circle>
-                        <circle cx="21.03" cy="59.13" r="2.3"></circle>
-                        <circle cx="29.34" cy="66.33" r="2.3"></circle>
-                        <circle cx="39.17" cy="71.22" r="2.3"></circle>
-                        <circle cx="50" cy="73" r="3.9"></circle>
-                        <circle cx="60.83" cy="71.22" r="2.3"></circle>
-                        <circle cx="70.66" cy="66.33" r="2.3"></circle>
-                        <circle cx="78.97" cy="59.13" r="2.3"></circle>
-                        <rect x="27.45" y="49.5" width="3.1" height="6" rx="1.55"></rect>
-                        <rect x="34.45" y="47" width="3.1" height="11" rx="1.55"></rect>
-                        <rect x="41.45" y="44" width="3.1" height="17" rx="1.55"></rect>
-                        <rect x="48.45" y="47.5" width="3.1" height="10" rx="1.55"></rect>
-                        <rect x="55.45" y="44" width="3.1" height="17" rx="1.55"></rect>
-                        <rect x="62.45" y="47" width="3.1" height="11" rx="1.55"></rect>
-                        <rect x="69.45" y="49.5" width="3.1" height="6" rx="1.55"></rect>
+                    <!-- アプリのアイコン (2026-12-07 から: 小文字の fv・声の線・赤い録画の点)。img/facevoice_icon.svg と同じ形 -->
+                    <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M30.5 61V34Q30.5 22 42.5 22M23 38H38.5M51.5 38L62.5 61L73.5 38" stroke-width="7"></path>
+                        <path d="M20 75V79M25.45 73.5V80.5M30.91 71.5V82.5M36.36 74V80M41.82 70V84M47.27 72.5V81.5M52.73 74.5V79.5M58.18 71V83M63.64 73.5V80.5M69.09 72V82M74.55 74.5V79.5M80 75.5V78.5" stroke-width="3"></path>
+                        <circle cx="79" cy="21" r="8.6" stroke-width="2"></circle>
+                        <circle cx="79" cy="21" r="6.2" fill="#FF5A5F" stroke="none"></circle>
                     </svg>
                 </span>
                 <span class="brand-text">
@@ -1151,32 +1130,11 @@
         <div class="welcome-card">
             <div class="welcome-icon" aria-hidden="true">
                 <!-- アプリのアイコン (ヘッダーの .brand-mark と同じ形) -->
-                <svg viewBox="0 0 100 100" fill="currentColor">
-                    <circle cx="85" cy="50" r="3.9"></circle>
-                    <circle cx="15" cy="50" r="3.9"></circle>
-                    <circle cx="79.93" cy="39.93" r="2.3"></circle>
-                    <circle cx="20.07" cy="39.93" r="2.3"></circle>
-                    <circle cx="72.69" cy="31.3" r="2.3"></circle>
-                    <circle cx="27.31" cy="31.3" r="2.3"></circle>
-                    <circle cx="62.5" cy="27" r="2.7"></circle>
-                    <circle cx="37.5" cy="27" r="2.7"></circle>
-                    <circle cx="55.81" cy="30.48" r="1.9"></circle>
-                    <circle cx="44.19" cy="30.48" r="1.9"></circle>
-                    <circle cx="50" cy="35.5" r="3.9"></circle>
-                    <circle cx="21.03" cy="59.13" r="2.3"></circle>
-                    <circle cx="29.34" cy="66.33" r="2.3"></circle>
-                    <circle cx="39.17" cy="71.22" r="2.3"></circle>
-                    <circle cx="50" cy="73" r="3.9"></circle>
-                    <circle cx="60.83" cy="71.22" r="2.3"></circle>
-                    <circle cx="70.66" cy="66.33" r="2.3"></circle>
-                    <circle cx="78.97" cy="59.13" r="2.3"></circle>
-                    <rect x="27.45" y="49.5" width="3.1" height="6" rx="1.55"></rect>
-                    <rect x="34.45" y="47" width="3.1" height="11" rx="1.55"></rect>
-                    <rect x="41.45" y="44" width="3.1" height="17" rx="1.55"></rect>
-                    <rect x="48.45" y="47.5" width="3.1" height="10" rx="1.55"></rect>
-                    <rect x="55.45" y="44" width="3.1" height="17" rx="1.55"></rect>
-                    <rect x="62.45" y="47" width="3.1" height="11" rx="1.55"></rect>
-                    <rect x="69.45" y="49.5" width="3.1" height="6" rx="1.55"></rect>
+                <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M30.5 61V34Q30.5 22 42.5 22M23 38H38.5M51.5 38L62.5 61L73.5 38" stroke-width="7"></path>
+                    <path d="M20 75V79M25.45 73.5V80.5M30.91 71.5V82.5M36.36 74V80M41.82 70V84M47.27 72.5V81.5M52.73 74.5V79.5M58.18 71V83M63.64 73.5V80.5M69.09 72V82M74.55 74.5V79.5M80 75.5V78.5" stroke-width="3"></path>
+                    <circle cx="79" cy="21" r="8.6" stroke-width="2"></circle>
+                    <circle cx="79" cy="21" r="6.2" fill="#FF5A5F" stroke="none"></circle>
                 </svg>
             </div>
             <h1 class="welcome-title" id="welcome-title">声と口の形を、見ながら練習できます</h1>
