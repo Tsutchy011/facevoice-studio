@@ -2637,7 +2637,8 @@ html[data-app-mode="research"] .self-only { display: none !important; }
     background: #0c0f13;
   }
   .voice-panel {
-    display: block;
+    display: flex;
+    flex-direction: column;
     position: relative;
     height: 96px;
     min-width: 0;
@@ -2810,11 +2811,11 @@ html[data-app-mode="research"] .self-only { display: none !important; }
 /* 映像を使わない練習 (呼吸・抑揚なぞり) の間は、映像の枠をたたむ (顔の動きの記録は、裏で続ける) */
 .stage-card.focus-novideo .stage-row { display: none !important; }
 /* 声のようすを使わない練習では、スマホの声の欄を出さない。たて長の映像は、まん中に大きめに置く */
-.stage-card.focus-novoice .voice-panel { display: none !important; }
+.stage-card.focus-novoice:not(.mouth-on) .voice-panel { display: none !important; }
 @media (max-width: 640px) {
-  .stage-card.cam-on.cam-portrait.focus-novoice .stage-row { justify-content: center; }
-  .stage-card.cam-on.cam-portrait.focus-novoice .visualizer-area { width: 58%; }
-  .stage-card.cam-on.cam-portrait.focus-novoice.taking .visualizer-area { width: 48%; }
+  .stage-card.cam-on.cam-portrait.focus-novoice:not(.mouth-on) .stage-row { justify-content: center; }
+  .stage-card.cam-on.cam-portrait.focus-novoice:not(.mouth-on) .visualizer-area { width: 58%; }
+  .stage-card.cam-on.cam-portrait.focus-novoice:not(.mouth-on).taking .visualizer-area { width: 48%; }
   /* 小さい窓は、指でつまんで動かせる (動かしている間は、画面をスクロールしない) */
   .live-pip:not([hidden]) { touch-action: none; }
   .live-pip.dragging { cursor: grabbing; opacity: 0.88; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45); }
@@ -2983,7 +2984,8 @@ html[data-app-mode="research"] .self-only { display: none !important; }
   }
   .stage-card.voice-side .visualizer-area { flex: 1 1 auto; min-width: 0; }
   .stage-card.voice-side .voice-panel {
-    display: block;
+    display: flex;
+    flex-direction: column;
     position: relative;
     flex: 0 0 clamp(150px, 22%, 230px);
     min-height: 150px;
@@ -3004,7 +3006,7 @@ html[data-app-mode="research"] .self-only { display: none !important; }
     border-left: none;
     border-top: 1px solid rgba(255, 255, 255, 0.08);
   }
-  .stage-card.voice-side.focus-novoice .voice-panel { display: none !important; }
+  .stage-card.voice-side.focus-novoice:not(.mouth-on) .voice-panel { display: none !important; }
 }
 
 /* ============================================================
@@ -3108,3 +3110,96 @@ textarea, input, select { word-break: normal; }
 /* 記録の「このページを開いてからの変化」などの小見出しの説明: いちばんせまい画面 (360px) では、ぎりぎり1行に入らず、
    最後の「リセット）」だけが3行目に落ちることがあるので、少しだけ小さくする */
 @media (max-width: 380px) { .hist-group-meta { font-size: 0.8125rem; } }
+
+/* ---- 英語の表示 (?lang=en。2026-12-07 から、試験的): 練習で読む日本語に、ローマ字を添える (js/I18n.js) ---- */
+.romaji-line { margin: 6px 0 0; font-size: 0.9375rem; line-height: 1.6; color: var(--text-2); white-space: pre-line; overflow-wrap: anywhere; }
+#reading-hud .romaji-line, #intonation-hud .romaji-line { color: #cbd5e1; font-size: 1rem; }
+body.step-reading .romaji-line[data-for="passage-box"],
+body.step-reading .romaji-line[data-for="artic-phrase-box"] { display: none; }
+html.lang-en .artic-char { flex-direction: column; gap: 2px; }
+.artic-char[data-romaji]::after { content: attr(data-romaji); font-size: 0.75rem; font-weight: 600; line-height: 1; letter-spacing: 0.02em; opacity: 0.85; }
+#practice-prompt[data-romaji]::after { content: attr(data-romaji); display: block; font-size: 0.42em; font-weight: 700; line-height: 1.15; opacity: 0.85; }
+.artic-free-list > div[data-romaji]::after { content: attr(data-romaji); display: block; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.02em; opacity: 0.8; }
+.vowel-char[data-romaji]::after { content: attr(data-romaji); margin-left: 4px; font-size: 0.5em; font-weight: 600; opacity: 0.8; }
+/* はじめての案内の右上の、言語の切りかえ (English / 日本語) */
+.welcome-card { position: relative; }
+.welcome-lang {
+  position: absolute; top: 12px; right: 12px; min-height: 44px; padding: 6px 14px;
+  border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  font-size: 0.875rem; font-weight: 700; cursor: pointer;
+}
+.welcome-lang:hover { border-color: var(--accent); }
+/* アイコンを出さない、せまい・低い画面では、題名のはじめの2行を、右上の言語のボタンの分だけ短くする (ボタンと題名が重ならないように)。
+   幅は、ボタンの文字 (日本語のとき「English」、英語のとき「日本語」) と、文字の大きさの設定に合わせる */
+@media (max-width: 640px), (max-height: 720px) {
+  .welcome-title::before { content: ""; float: right; width: calc(3.2rem + 38px); height: 40px; }
+  html.lang-en .welcome-title::before { width: calc(2.625rem + 38px); }
+}
+
+/* ============================================================
+   2026-12-07: 映像の横の「いまの口の形」(口のバーを使う練習で、カメラが動いているとき。FaceVoice_studio.html の mouthMiniOn)。
+   練習中も、顔と口のデータを同時に見られるように、映像のすぐ横 (スマホの横長の映像では、すぐ下) に小さなバーで出す。
+   下の「いまの口の形」(説明つき) は、そのまま残す。映像の欄は、明るい表示のときも暗い色なので、色は暗い表示のものを使う
+   ============================================================ */
+.voice-graph { position: relative; flex: 1 1 auto; min-height: 0; }
+.stage-card.focus-novoice .voice-graph { display: none; }
+.mouth-mini { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 6px; color: #e2e8f0; }
+.mouth-mini[hidden] { display: none; }
+.mm-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 0.75rem; line-height: 1.3; }
+.mm-label { color: #cbd5e1; min-width: 0; }
+/* 短い名前 (たて・横・あご・丸め) は、スマホで声も録る練習のときだけ (下の @media) */
+.mm-short { display: none; }
+.mm-val { flex: none; font-size: 0.875rem; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+.mm-track { position: relative; height: 7px; margin-top: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.13); overflow: hidden; }
+.mm-fill { height: 100%; width: 0; border-radius: 999px; transition: width 0.12s ease-out; }
+.mm-fill.vertical { background: #2dd4bf; }
+.mm-fill.horizontal { background: #60a5fa; }
+.mm-fill.jaw { background: #a78bfa; }
+.mm-fill.round { background: #f472b6; }
+/* 横の広がり: まん中 (いつもの口) から、横に引くと右へ、すぼめると左へ。うすい帯は「遊び」(この中の小さなゆれは 0) */
+.mm-track-center { overflow: visible; }
+.mm-track-center .mm-fill { position: absolute; top: 0; bottom: 0; left: 50%; z-index: 1; transition: left 0.12s ease-out, width 0.12s ease-out; }
+.mm-mid { position: absolute; top: -2px; bottom: -2px; left: 50%; width: 2px; margin-left: -1px; background: #94a3b8; z-index: 3; }
+.mm-dead { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: #94a3b8; opacity: 0.25; }
+/* 横を向いているあいだの横の広がり・顔が見つからないあいだは、うすく出す */
+.mm-row.turned .mm-track, .mm-row.turned .mm-val { opacity: 0.4; }
+.mouth-mini.noface .mm-row { opacity: 0.35; }
+.mm-note { font-size: 0.75rem; font-weight: 700; line-height: 1.4; color: #fcd34d; }
+
+@media (max-width: 640px) {
+  /* 横長の映像 (映像の下に欄があるとき)。声を録らない練習 (ストレッチ・動ける範囲) では、口のバーを 2つずつ 2段にならべる */
+  .stage-card.mouth-on .voice-panel { height: auto; }
+  .stage-card.mouth-on:not(.cam-portrait) .mouth-mini { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; row-gap: 6px; }
+  .stage-card.mouth-on:not(.cam-portrait) .mm-note { grid-column: 1 / -1; }
+  /* たて長の映像: 映像の右の欄の上に口のバー、下に声のようす。映像は、欄の高さに引きのばさない */
+  .stage-card.mouth-on.cam-portrait .visualizer-area { align-self: flex-start; }
+  .stage-card.mouth-on.cam-portrait .voice-graph { min-height: 44px; }
+  /* スマホは縦の場所が少ないので、行の間を少しつめる (練習の表示が下のボタンの裏にかくれないように) */
+  .mouth-mini { gap: 4px; padding: 6px 8px 4px; }
+  .mm-head { line-height: 1.15; }
+  .mm-track { height: 6px; margin-top: 2px; }
+  /* 声を録らない練習 (ストレッチ・動ける範囲): 映像を左に、口のバーを右に。
+     文字を大きくしたときは、「くちびるの丸め 100%」が1行に入るよう、映像を少し小さくする */
+  .stage-card.cam-on.cam-portrait.focus-novoice.mouth-on .visualizer-area { width: min(50%, calc(100% - 8rem - 36px)); }
+  .stage-card.focus-novoice.mouth-on .mouth-mini { margin: auto 0; }
+  /* 声も録る練習 (母音・ハミング・開け方くらべ): 口のバーを 1本 1行 (短い名前・バー・値) につめて、あいた所に
+     声のグラフを出す (声の大きさは、グラフの右のたての棒。FaceVoice_studio.html の drawVoiceBox の slim)。
+     短い名前は、小さい窓と同じ。くわしい名前と説明は、下の「いまの口の形」に */
+  .stage-card.mouth-on:not(.focus-novoice) .mm-row { display: flex; align-items: center; gap: 6px; }
+  .stage-card.mouth-on:not(.focus-novoice) .mm-head { display: contents; }
+  .stage-card.mouth-on:not(.focus-novoice) .mm-label { flex: none; width: 2.2em; white-space: nowrap; }
+  html.lang-en .stage-card.mouth-on:not(.focus-novoice) .mm-label { width: 3.3em; }
+  .stage-card.mouth-on:not(.focus-novoice) .mm-long { display: none; }
+  .stage-card.mouth-on:not(.focus-novoice) .mm-short { display: inline; }
+  .stage-card.mouth-on:not(.focus-novoice) .mm-track { order: 1; flex: 1 1 auto; min-width: 0; margin-top: 0; }
+  .stage-card.mouth-on:not(.focus-novoice) .mm-val { order: 2; min-width: 2.8em; text-align: right; }
+  /* 横長の映像では、口のバー (左) と声のグラフ (右) を横にならべる */
+  .stage-card.mouth-on:not(.cam-portrait):not(.focus-novoice) .voice-panel { flex-direction: row; }
+  .stage-card.mouth-on:not(.cam-portrait):not(.focus-novoice) .mouth-mini { display: flex; flex: 1 1 0; min-width: 0; }
+  .stage-card.mouth-on:not(.cam-portrait):not(.focus-novoice) .voice-graph { flex: 1 1 0; min-width: 0; }
+}
+@media (min-width: 641px) {
+  /* パソコン・タブレット: 映像の右の欄を少し広げて、上に口のバー、下に声のようす */
+  .stage-card.voice-side.mouth-on .voice-panel { flex-basis: clamp(180px, 24%, 250px); }
+  .stage-card.focus-novoice.mouth-on .mouth-mini { margin: auto 0; }
+}

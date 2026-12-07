@@ -13,6 +13,8 @@
  */
 (function () {
     'use strict';
+    // 英語の表示 (js/I18n.js) のときは動かさない (日本語の文字を分けると、英語への置きかえが当たらなくなるため)
+    if (window.I18n && window.I18n.lang === 'en') { window.PhraseWrap = { mode: 'off', ready: true, failed: false, processed: 0 }; return; }
     const force = /[?&]phrasewrap=js(?:&|$)/.test(location.search);
     const native = !force && !!(window.CSS && CSS.supports && CSS.supports('word-break', 'auto-phrase'));
     const api = { mode: native ? 'css' : 'js', ready: native, failed: false, processed: 0 };

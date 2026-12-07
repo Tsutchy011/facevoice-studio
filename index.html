@@ -50,10 +50,13 @@
         crossorigin="anonymous"></script>
 
     <!-- Custom Styles -->
-    <link rel="stylesheet" href="css/app_style.css?v=19">
+    <link rel="stylesheet" href="css/app_style.css?v=22">
 
     <!-- Local Logic (Loaded as Globals) -->
-    <script src="js/PhraseWrap.js?v=1"></script>
+    <script src="js/I18nEn.js?v=3"></script>
+    <script src="js/RomajiData.js?v=1"></script>
+    <script src="js/I18n.js?v=1"></script>
+    <script src="js/PhraseWrap.js?v=2"></script>
     <script src="js/DataRecorder.js?v=2"></script>
     <script src="js/MediaRecorder.js?v=4"></script>
     <script src="js/FormantLPC.js?v=1"></script>
@@ -218,9 +221,30 @@
                             </div>
                         </div>
                     </div>
-                    <!-- 声のようす (スマホだけ)。声の大きさと、声の高さの動きを、そのまま描く -->
+                    <!-- 映像の横の欄: いまの口の形 (口のバーを使う練習で、カメラが動いているとき。2026-12-07 から) と、
+                         声のようす (声の大きさと、声の高さの動き)。練習中も、顔と口のデータを同時に見られるように。
+                         mm-short は短い名前 (スマホで、声も録る練習のとき。小さい窓と同じ。英語の表示のときは MM_SHORT で英語にする) -->
                     <div class="voice-panel" id="voice-panel" data-level="off" aria-hidden="true">
-                        <canvas id="voiceCanvas" class="voice-canvas"></canvas>
+                        <div class="mouth-mini" id="mouth-mini" hidden>
+                            <div class="mm-note" id="mm-note" hidden>顔が見つかりません</div>
+                            <div class="mm-row" data-k="v">
+                                <div class="mm-head"><span class="mm-label"><span class="mm-long">たての開き</span><span class="mm-short">たて</span></span><span class="mm-val" id="mm-val-v">0%</span></div>
+                                <div class="mm-track"><div class="mm-fill vertical" id="mm-bar-v"></div></div>
+                            </div>
+                            <div class="mm-row" data-k="h">
+                                <div class="mm-head"><span class="mm-label"><span class="mm-long">横の広がり</span><span class="mm-short">横</span></span><span class="mm-val" id="mm-val-h">0</span></div>
+                                <div class="mm-track mm-track-center"><div class="mm-dead" id="mm-dead-h"></div><div class="mm-mid"></div><div class="mm-fill horizontal" id="mm-bar-h"></div></div>
+                            </div>
+                            <div class="mm-row" data-k="j">
+                                <div class="mm-head"><span class="mm-label"><span class="mm-long">あごの開き</span><span class="mm-short">あご</span></span><span class="mm-val" id="mm-val-j">0%</span></div>
+                                <div class="mm-track"><div class="mm-fill jaw" id="mm-bar-j"></div></div>
+                            </div>
+                            <div class="mm-row" data-k="r">
+                                <div class="mm-head"><span class="mm-label"><span class="mm-long">くちびるの丸め</span><span class="mm-short">丸め</span></span><span class="mm-val" id="mm-val-r">0%</span></div>
+                                <div class="mm-track"><div class="mm-fill round" id="mm-bar-r"></div></div>
+                            </div>
+                        </div>
+                        <div class="voice-graph"><canvas id="voiceCanvas" class="voice-canvas"></canvas></div>
                     </div>
                     </div>
 
@@ -924,6 +948,15 @@
         <div class="sheet-handle" aria-hidden="true"></div>
         <div class="sheet-title" id="settings-title">設定</div>
 
+        <!-- 表示の言語 (2026-12-07 から。English は、英語を話す人向けの日本語トレーニング。試験的)。js/I18n.js が動かす -->
+        <div class="setting-row" data-i18n-skip>
+            <span id="lbl-lang">言語 / Language</span>
+            <div class="seg seg-wide" id="seg-lang" role="radiogroup" aria-labelledby="lbl-lang">
+                <button type="button" role="radio" data-value="ja" lang="ja">日本語</button>
+                <button type="button" role="radio" data-value="en" lang="en">English</button>
+            </div>
+        </div>
+
         <div class="setting-row">
             <span id="lbl-text-size">文字の大きさ</span>
             <div class="seg seg-wide" id="seg-text-size" role="radiogroup" aria-labelledby="lbl-text-size">
@@ -1128,6 +1161,7 @@
     <!-- はじめての方への案内 (カメラの許可を求める前に説明する) -->
     <div id="welcome" class="welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title" hidden>
         <div class="welcome-card">
+            <button class="welcome-lang" id="btn-lang-toggle" type="button" data-i18n-skip>English</button>
             <div class="welcome-icon" aria-hidden="true">
                 <!-- アプリのアイコン (ヘッダーの .brand-mark と同じ形) -->
                 <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
@@ -2721,6 +2755,12 @@
             }
             let meshOn = true;          // 映像の上に顔の線を描くか
             let focusVideoHidden = false;
+            // 映像の横の「いまの口の形」(小さなバー。2026-12-07 から): 口のバーを使う練習で、カメラが動いているとき。
+            // 練習中に表示を隠す設定のときは、下の「いまの口の形」と同じく、口の開け方の練習だけ出す
+            function mouthMiniOn() {
+                const hide = !!activeTake && settings.liveView === 'hide' && activeTake.mode !== 'mouth';
+                return cameraState === 'on' && !!currentFocus().bars && !hide && !(activeTake && !currentFocus().video);
+            }
             function applyFocus() {
                 const f = currentFocus();
                 meshOn = f.mesh;
@@ -2728,8 +2768,12 @@
                 const hideVideo = !!activeTake && !f.video;
                 stage.classList.toggle('focus-novideo', hideVideo);
                 stage.classList.toggle('focus-novoice', !f.voice);
-                // パソコンの幅でも、録音する練習では、映像の横に声のようすを出す (css の .voice-side)
-                stage.classList.toggle('voice-side', !!f.voice);
+                const mini = mouthMiniOn();
+                stage.classList.toggle('mouth-on', mini);
+                $('mouth-mini').hidden = !mini;
+                // パソコンの幅でも、録音する練習では、映像の横に声のようすを出す (css の .voice-side)。
+                // 口のバーを使う練習では、声を録らないときも、映像の横の欄に「いまの口の形」を出す
+                stage.classList.toggle('voice-side', !!f.voice || mini);
                 // たたんだ映像をもどしたとき、止まっていたら動かし直す (見えない映像を止めるブラウザがあるため)
                 if (focusVideoHidden && !hideVideo && cameraState === 'on') {
                     try { const pr = videoElement.play(); if (pr && pr.catch) pr.catch(() => { }); } catch (e) { /* noop */ }
@@ -2759,6 +2803,20 @@
                 $('practice-vowel').hidden = hide || !!(activeTake && activeTake.mode !== 'vowel');
             }
 
+            // 練習の表示 (el) が、画面の下のボタン (はじめる・やめる) に隠れないところまで、ページを少しだけ動かす (2026-12-07 から)。
+            // 表示の背が高くて入りきらないときは、表示の上を見出しの下にそろえる。
+            // 以前の scrollIntoView({ block: 'nearest' }) は、外側の箱 (.stage-card の overflow: hidden) と scroll-margin の組み合わせで、
+            // 表示が見えていても、表示を画面のいちばん上まで動かしてしまい、映像 (顔) が画面の外に出ることがあった
+            function revealAboveDock(el) {
+                const r = el.getBoundingClientRect();
+                if (!(r.height > 0)) return;
+                const top = Math.max(0, document.querySelector('.app-top').getBoundingClientRect().bottom) + 8;
+                const dock = document.querySelector('.control-dock');
+                const bottom = (dock && dock.getBoundingClientRect().height ? dock.getBoundingClientRect().top : window.innerHeight) - 12;
+                const dy = Math.min(r.bottom - bottom, r.top - top);
+                if (dy > 0) window.scrollBy(0, dy);
+            }
+
             async function startTake(mode) {
                 if (activeTake || takeStarting || takeBusy) return;
                 takeStarting = true;
@@ -2780,7 +2838,7 @@
                         switchView('live');
                         startBreathDrill(take);
                         window.scrollTo(0, 0);
-                        try { breathHud.scrollIntoView({ block: 'nearest' }); } catch (e) { /* noop */ }
+                        revealAboveDock(breathHud);
                         return;
                     }
                     // 1. 口の開け方（カメラのみ、マイク不要）。開け方くらべは声を録るので、下の 2. で始める
@@ -2931,7 +2989,7 @@
                     const scrollTarget = mode === 'vowel' || mode === 'mouth' || subMode === 'humming' ? practiceHud
                         : mode === 'articulation' && subMode === 'gojuon' ? articHud
                         : mode === 'intonation' ? intonationHud : readingHud;
-                    try { scrollTarget.scrollIntoView({ block: 'nearest' }); } catch (e) { /* noop */ }
+                    revealAboveDock(scrollTarget);
                 } finally {
                     takeStarting = false;
                     updatePairReady(); // 始められなかったときは、2回目の案内を出し直す
@@ -7903,7 +7961,7 @@
             // ---------- スマホ: 声のようす (映像の横) と、スクロールしたときの小さい窓 ----------
             // マイクを使い始めたあとは、練習していないときも、声の大きさと高さをそのまま描く
             // (マイクが声をちゃんと拾っているかが、ひと目で分かるように)
-            const voicePanel = $('voice-panel'), voiceCanvas = $('voiceCanvas');
+            const voicePanel = $('voice-panel'), voiceCanvas = $('voiceCanvas'), mouthMiniEl = $('mouth-mini');
             const pipEl = $('live-pip'), pipCanvas = $('pipCanvas');
             const phoneMq = window.matchMedia('(max-width: 640px)');
             const VOICE_SPAN_MS = 4000;  // 声の高さの線は、直近 4 秒
@@ -7926,19 +7984,48 @@
                 if (ctx.roundRect) { ctx.roundRect(x, y, w, h, r); return; }
                 ctx.rect(x, y, w, h); // 角を丸められない古いブラウザ
             }
-            // 幅に収まるように、文を行に分ける (日本語は1文字ずつ区切れる)
+            // 幅に収まるように、文を行に分ける
             function canvasLines(ctx, text, maxW) {
+                // 英語の表示 (js/I18n.js、試験的) のときは、先に英語にして、語の切れ目で折り返す
+                const en = !!(window.I18n && window.I18n.lang === 'en');
+                if (en) text = window.I18n.t(text);
                 const lines = [];
                 let cur = '';
-                for (const ch of text) {
-                    if (cur && ctx.measureText(cur + ch).width > maxW) { lines.push(cur); cur = ch; } else cur += ch;
+                if (en) {
+                    for (const w of text.split(/(?<=\s)/)) {
+                        if (cur && ctx.measureText(cur + w).width > maxW) { lines.push(cur.trimEnd()); cur = w; } else cur += w;
+                    }
+                    if (cur) lines.push(cur);
+                    return lines;
+                }
+                // 日本語は、ことばの切れ目 (「、」「。」のあとと、ひらがなのあとに漢字・カタカナが来るところ) で折り返す
+                // (2026-12-07 から。例: 「…高さが / 出ます」。「出ま / す」のように、ことばの途中で切らない)。
+                // 1つのまとまりが1行に入らないときだけ、1文字ずつ区切る
+                const units = [];
+                let u = '';
+                const hira = (c) => c >= 'ぁ' && c <= 'ん';
+                for (let i = 0; i < text.length; i++) {
+                    const c = text[i], nx = text[i + 1];
+                    u += c;
+                    if (c === '、' || c === '。' || (hira(c) && nx && !hira(nx) && nx !== '、' && nx !== '。')) { units.push(u); u = ''; }
+                }
+                if (u) units.push(u);
+                for (const un of units) {
+                    if (cur && ctx.measureText(cur + un).width > maxW) { lines.push(cur); cur = ''; }
+                    if (ctx.measureText(cur + un).width <= maxW) { cur += un; continue; }
+                    for (const c of un) {
+                        if (cur && ctx.measureText(cur + c).width > maxW) { lines.push(cur); cur = c; } else cur += c;
+                    }
                 }
                 if (cur) lines.push(cur);
                 return lines;
             }
 
-            // 声の大きさと高さを、(x, y, w, h) の四角に描く (暗い背景の上)。compact は小さい窓用
-            function drawVoiceBox(ctx, x, y, w, h, now, compact = false) {
+            // 声の大きさと高さを、(x, y, w, h) の四角に描く (暗い背景の上)。compact は小さい窓用。
+            // slim は、スマホで映像の横に口のバーも出しているとき (2026-12-07 から): 場所が少ないので、声の大きさは横の棒のかわりに
+            // グラフの右のたての棒で出し、見出しの行のすぐ下からグラフを描く (グラフが入らないほど低いときは、これまでどおり)
+            const SLIM_MIN_GH = 16;
+            function drawVoiceBox(ctx, x, y, w, h, now, compact = false, slim = false) {
                 const last = voiceHist.length ? voiceHist[voiceHist.length - 1] : null;
                 const fsz = compact ? 9 : 11;
                 ctx.font = `${fsz}px ${CHART_FONT}`;
@@ -7953,37 +8040,70 @@
                 }
                 // 録音しているあいだは「● 録音中」(赤)。録音していないときは「マイク」(マイクの入力をそのまま出している)
                 const rec = !!(pcm && pcm.recording);
-                if (!compact) {
-                    ctx.textAlign = 'right';
-                    ctx.fillStyle = rec ? '#fca5a5' : '#94a3b8';
-                    ctx.fillText(rec ? '● 録音中' : 'マイク', x + w - 2, y + fsz);
-                } else if (rec) {
-                    ctx.fillStyle = '#ef4444';
-                    ctx.beginPath(); ctx.arc(x + w - 4, y + 4, 2.6, 0, Math.PI * 2); ctx.fill();
-                }
                 // 声の大きさ (-75〜-15 dBFS を、棒の長さにする)。声を出しているときは緑
-                if (!compact) { ctx.fillStyle = '#cbd5e1'; ctx.textAlign = 'left'; ctx.fillText('声の大きさ', x + 2, y + fsz); }
-                const levelY = y + (compact ? 2 : fsz + 5), barH = compact ? 5 : 8;
                 const lv = last ? Math.max(0, Math.min(1, (last.db + 75) / 60)) : 0;
-                ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
-                pathRoundRect(ctx, x + 2, levelY, w - 4, barH, barH / 2); ctx.fill();
-                if (lv > 0) {
-                    ctx.fillStyle = last && last.active ? '#2dd4bf' : '#64748b';
-                    pathRoundRect(ctx, x + 2, levelY, Math.max(barH, (w - 4) * lv), barH, barH / 2); ctx.fill();
+                const lvColor = last && last.active ? '#2dd4bf' : '#64748b';
+                let top, gh, gw = w;   // グラフの上・高さ・幅 (slim のときは、右のたての棒のぶん、せまくする)
+                if (slim && !compact && h - fsz - 7 >= SLIM_MIN_GH) {
+                    // 見出しの行: 左に「声の高さと大きさ（4秒）」、右に「● 録音中」。入りきらないときは、まず見出しを「声の高さと大きさ」に、
+                    // それでも入らないときは「● 録音中」を「●」に短くする
+                    const rights = rec ? ['● 録音中', '●'] : ['マイク', ''];
+                    let head = '声の高さと大きさ', right = rights[1];
+                    pick: for (const rt of rights) {
+                        for (const hd of ['声の高さと大きさ（4秒）', '声の高さと大きさ']) {
+                            if (ctx.measureText(hd).width + (rt ? ctx.measureText(rt).width + 8 : 0) <= w - 4) { head = hd; right = rt; break pick; }
+                        }
+                    }
+                    ctx.textAlign = 'left';
+                    ctx.fillStyle = '#cbd5e1';
+                    ctx.fillText(head, x + 2, y + fsz);
+                    if (right) { ctx.textAlign = 'right'; ctx.fillStyle = rec ? '#fca5a5' : '#94a3b8'; ctx.fillText(right, x + w - 2, y + fsz); }
+                    top = y + fsz + 6;
+                    gh = y + h - top - 1;
+                    // 声の大きさ: グラフの右の、たての棒 (下からのびる)
+                    const bw = 6, bx = x + w - bw - 2;
+                    gw = w - bw - 6;
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+                    pathRoundRect(ctx, bx, top, bw, gh, bw / 2); ctx.fill();
+                    if (lv > 0) {
+                        const bh = Math.max(bw, gh * lv);
+                        ctx.fillStyle = lvColor;
+                        pathRoundRect(ctx, bx, top + gh - bh, bw, bh, bw / 2); ctx.fill();
+                    }
+                } else {
+                    if (!compact) {
+                        ctx.textAlign = 'right';
+                        ctx.fillStyle = rec ? '#fca5a5' : '#94a3b8';
+                        ctx.fillText(rec ? '● 録音中' : 'マイク', x + w - 2, y + fsz);
+                    } else if (rec) {
+                        ctx.fillStyle = '#ef4444';
+                        ctx.beginPath(); ctx.arc(x + w - 4, y + 4, 2.6, 0, Math.PI * 2); ctx.fill();
+                    }
+                    if (!compact) { ctx.fillStyle = '#cbd5e1'; ctx.textAlign = 'left'; ctx.fillText('声の大きさ', x + 2, y + fsz); }
+                    const levelY = y + (compact ? 2 : fsz + 5), barH = compact ? 5 : 8;
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+                    pathRoundRect(ctx, x + 2, levelY, w - 4, barH, barH / 2); ctx.fill();
+                    if (lv > 0) {
+                        ctx.fillStyle = lvColor;
+                        pathRoundRect(ctx, x + 2, levelY, Math.max(barH, (w - 4) * lv), barH, barH / 2); ctx.fill();
+                    }
+                    top = levelY + barH + (compact ? 3 : fsz + 10);
+                    gh = y + h - top - 1;
+                    // 高さが足りないときは、声の大きさだけ (見出しも出さない)。
+                    // スマホの横長の映像の下の欄 (高さ 96px) では、文字を大きくしても、これまでどおり小さなグラフを出す (8 以上)
+                    if (gh < (compact ? 10 : 8)) return;
+                    if (!compact) { ctx.fillStyle = '#cbd5e1'; ctx.textAlign = 'left'; ctx.fillText('声の高さと大きさ（4秒）', x + 2, levelY + barH + fsz + 6); }
                 }
                 // 声の高さ (直近 4 秒)。たての真ん中は、最近の声の高さの中央値で、上下 9 半音ずつ。うしろのうすい緑は、声の大きさの動き
-                if (!compact) { ctx.fillStyle = '#cbd5e1'; ctx.textAlign = 'left'; ctx.fillText('声の高さと大きさ（4秒）', x + 2, levelY + barH + fsz + 6); }
-                const top = levelY + barH + (compact ? 3 : fsz + 10), gh = y + h - top - 1;
-                if (gh < 10) return;
                 ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
                 ctx.lineWidth = 1;
-                ctx.strokeRect(x + 2.5, top + 0.5, w - 5, gh - 1);
+                ctx.strokeRect(x + 2.5, top + 0.5, gw - 5, gh - 1);
                 const voiced = voiceHist.filter(s => s.hz > 0);
                 const mid = voiced.length ? median(voiced.map(s => s.hz)) : 180;
                 const yOf = (hz) => top + gh / 2 - (12 * Math.log2(hz / mid)) / 18 * gh;
-                const xOf = (t) => x + 2 + (w - 4) * (1 - (now - t) / VOICE_SPAN_MS);
+                const xOf = (t) => x + 2 + (gw - 4) * (1 - (now - t) / VOICE_SPAN_MS);
                 ctx.save();
-                ctx.beginPath(); ctx.rect(x + 2, top, w - 4, gh); ctx.clip();
+                ctx.beginPath(); ctx.rect(x + 2, top, gw - 4, gh); ctx.clip();
                 // 声の大きさの動き (直近 4 秒) を、下からうすく塗る (声の高さが取れないところでも、録音できているのが分かるように)
                 const lvOf = (db) => Math.max(0, Math.min(1, (db + 75) / 60));
                 const recent = voiceHist.filter(s => now - s.t <= VOICE_SPAN_MS);
@@ -8010,15 +8130,15 @@
                 ctx.stroke();
                 if (last && last.hz > 0) {
                     ctx.fillStyle = '#f9a8d4';
-                    ctx.beginPath(); ctx.arc(xOf(last.t), yOf(last.hz), compact ? 2.5 : 4, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(xOf(last.t), yOf(last.hz), compact ? 2.5 : gw < w ? 3.2 : 4, 0, Math.PI * 2); ctx.fill();
                 }
                 ctx.restore();
                 // 「高い」「低い」の目盛り。枠が低いとき (カメラなしで横長になったとき) は、2つが重ならないよう、出さない
                 if (!compact && gh >= fsz * 2 + 14) {
                     ctx.fillStyle = '#94a3b8';
                     ctx.textAlign = 'right';
-                    ctx.fillText('高い', x + w - 6, top + fsz + 3);
-                    ctx.fillText('低い', x + w - 6, top + gh - 5);
+                    ctx.fillText('高い', x + gw - 6, top + fsz + 3);
+                    ctx.fillText('低い', x + gw - 6, top + gh - 5);
                 }
             }
 
@@ -8028,7 +8148,9 @@
                 if (!fitCanvas(voiceCanvas)) return;
                 const { ctx, W, H } = setupCtx(voiceCanvas);
                 ctx.clearRect(0, 0, W, H);
-                drawVoiceBox(ctx, 6, 6, W - 12, H - 12, now);
+                // スマホで、映像の横に口のバーも出しているときは、場所が少ないので、つめて描く (slim。上下の余白も少しつめる)
+                if (phoneMq.matches && !mouthMiniEl.hidden) drawVoiceBox(ctx, 6, 3, W - 12, H - 6, now, false, true);
+                else drawVoiceBox(ctx, 6, 6, W - 12, H - 12, now);
             }
 
             // 小さい窓: 映像と声のようすが、スクロールで 6割ほど隠れたら出す (スマホの練習の画面)。
@@ -8121,11 +8243,56 @@
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             });
 
+            // 小さい窓の「いまの口の形」: 映像の下に、4本の小さなバー (色は、映像の横のバーと同じ)。
+            // 名前は短く (英語の表示のときは英語。canvas の字は、ここで決める)
+            const PIP_MM = [['v', '#2dd4bf'], ['h', '#60a5fa'], ['j', '#a78bfa'], ['r', '#f472b6']];
+            // 口のバーの短い名前 (小さい窓と、スマホの映像の横 (声も録る練習のとき) の .mm-short)。英語の表示のときは英語
+            const MM_SHORT = window.I18n && window.I18n.lang === 'en' ? ['Open', 'Width', 'Jaw', 'Round'] : ['たて', '横', 'あご', '丸め'];
+            document.querySelectorAll('#mouth-mini .mm-short').forEach((el, i) => { el.textContent = MM_SHORT[i]; });
+            function drawPipMeters(ctx, x, y, w, h) {
+                const labels = MM_SHORT;
+                ctx.font = `600 9px ${CHART_FONT}`;
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
+                const lw = Math.max(...labels.map(l => ctx.measureText(l).width)) + 4;
+                const rowH = h / 4, barH = 5, bx = x + lw, bw = Math.max(10, w - lw);
+                const noface = mm.box.classList.contains('noface');
+                const turned = mm.bh.closest('.mm-row').classList.contains('turned');
+                PIP_MM.forEach(([k, col], i) => {
+                    const cy = y + rowH * (i + 0.5), by = cy - barH / 2;
+                    ctx.globalAlpha = 1;
+                    ctx.fillStyle = '#cbd5e1';
+                    ctx.fillText(labels[i], x, cy);
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+                    pathRoundRect(ctx, bx, by, bw, barH, barH / 2); ctx.fill();
+                    ctx.globalAlpha = noface || (turned && k === 'h') ? 0.35 : 1;
+                    ctx.fillStyle = col;
+                    if (k === 'h') {
+                        // 横の広がり: まん中 (いつもの口) から、横に引くと右へ、すぼめると左へ
+                        const half = Math.max(-0.5, Math.min(0.5, mouthNow.hr / mouthNow.hrFull * 0.5));
+                        const cx = bx + bw / 2, len = Math.abs(half) * bw;
+                        if (len >= 1) { pathRoundRect(ctx, half < 0 ? cx - len : cx, by, len, barH, barH / 2); ctx.fill(); }
+                        ctx.globalAlpha = 1;
+                        ctx.fillStyle = '#94a3b8';
+                        ctx.fillRect(cx - 0.5, by - 1, 1, barH + 2);
+                    } else {
+                        const val = Math.max(0, Math.min(100, mouthNow[k])) / 100;
+                        if (val > 0) { pathRoundRect(ctx, bx, by, Math.max(barH, bw * val), barH, barH / 2); ctx.fill(); }
+                    }
+                });
+                ctx.globalAlpha = 1;
+                ctx.textBaseline = 'alphabetic';
+            }
+
             function drawPip(now) {
                 const ps = pipShows();
-                const W = 96, camOn = ps.cam && canvasElement.width > 0 && canvasElement.height > 0;
+                const meters = ps.cam && mouthMiniOn();
+                const W = meters ? 112 : 96, camOn = ps.cam && canvasElement.width > 0 && canvasElement.height > 0;
                 const camH = camOn ? Math.round(Math.min(130, W * canvasElement.height / canvasElement.width)) : 0;
-                const H = Math.max(34, camH + (ps.voice ? 34 : 0));
+                const mmH = meters ? 46 : 0;
+                const H = Math.max(34, camH + mmH + (ps.voice ? 34 : 0));
+                const pipW = meters ? `${W}px` : '';
+                if (pipEl.style.width !== pipW) pipEl.style.width = pipW;
                 const dpr = window.devicePixelRatio || 1;
                 if (pipCanvas.width !== Math.round(W * dpr) || pipCanvas.height !== Math.round(H * dpr)) {
                     pipCanvas.width = Math.round(W * dpr);
@@ -8143,7 +8310,8 @@
                     if (dh > camH) { dh = camH; dw = camH * ar; }
                     try { ctx.drawImage(canvasElement, (W - dw) / 2, (camH - dh) / 2, dw, dh); } catch (e) { /* noop */ }
                 }
-                if (ps.voice) drawVoiceBox(ctx, 4, camH + 3, W - 8, 28, now, true);
+                if (meters) drawPipMeters(ctx, 5, camH + 3, W - 10, mmH - 4);
+                if (ps.voice) drawVoiceBox(ctx, 4, camH + mmH + 3, W - 8, 28, now, true);
             }
 
             // 練習の画面で、声のようす (映像の横) か小さい窓が出ているときだけ動かす (1秒に 16 回ほど)。
@@ -8423,7 +8591,28 @@
             }
             // hr: 口の横の広がり (いつもの口を 0)。バーは、まん中から左右にのばす。
             // hrFull: バーの片側いっぱいにあたる値 (標準の測り方は 50、一人ひとりに合わせた測り方は 100)。dz: 遊びの幅 (うすい帯で出す)
+            // 映像の横の小さなバー (と、スマホの小さい窓) に出す、いまの値
+            const mouthNow = { v: 0, hr: 0, j: 0, r: 0, hrFull: 50, dz: { pos: H_DEAD_STD, neg: H_DEAD_STD } };
+            const mm = { bv: $('mm-bar-v'), vv: $('mm-val-v'), bh: $('mm-bar-h'), vh: $('mm-val-h'), dh: $('mm-dead-h'),
+                bj: $('mm-bar-j'), vj: $('mm-val-j'), br: $('mm-bar-r'), vr: $('mm-val-r'), box: $('mouth-mini') };
+            function setMouthMini(v, hr, j, r, hrFull, dz) {
+                Object.assign(mouthNow, { v, hr, j, r, hrFull, dz });
+                if (mm.box.hidden) return;
+                const half = hr / hrFull * 50;
+                mm.bv.style.width = `${v}%`;
+                mm.vv.textContent = `${v.toFixed(0)}%`;
+                mm.bh.style.left = `${50 + Math.min(0, half)}%`;
+                mm.bh.style.width = `${Math.abs(half)}%`;
+                mm.dh.style.left = `${50 - Math.min(50, dz.neg / hrFull * 50)}%`;
+                mm.dh.style.width = `${Math.min(50, dz.neg / hrFull * 50) + Math.min(50, dz.pos / hrFull * 50)}%`;
+                mm.vh.textContent = fmtSigned(hr);
+                mm.bj.style.width = `${j}%`;
+                mm.vj.textContent = `${j.toFixed(0)}%`;
+                mm.br.style.width = `${r}%`;
+                mm.vr.textContent = `${r.toFixed(0)}%`;
+            }
             function setMouthBars(v, hr, j, r, hrFull = 50, dz = { pos: H_DEAD_STD, neg: H_DEAD_STD }) {
+                setMouthMini(v, hr, j, r, hrFull, dz);
                 $('bar-vertical').style.width = `${v}%`;
                 $('val-vertical').textContent = `${v.toFixed(0)}%`;
                 const hb = $('bar-horizontal'), half = hr / hrFull * 50;
@@ -8438,6 +8627,12 @@
                 $('val-jaw').textContent = `${j.toFixed(0)}%`;
                 $('bar-round').style.width = `${r}%`;
                 $('val-round').textContent = `${r.toFixed(0)}%`;
+            }
+
+            // 顔が見つからないあいだは、映像の横の小さなバーをうすくして、そう書く (下の案内は、練習中のスマホでは見えないため)
+            function setMiniNoFace(on) {
+                mm.box.classList.toggle('noface', on);
+                $('mm-note').hidden = !on;
             }
 
             demo.drawResults = (results) => {
@@ -8465,6 +8660,7 @@
                 if (results.multiFaceLandmarks && results.multiFaceLandmarks.length > 0) {
                     const landmarks = results.multiFaceLandmarks[0];
                     faceMissingSince = 0;
+                    if (mm.box.classList.contains('noface')) setMiniNoFace(false);
 
                     // 画素単位の3次元距離 (z は x と同じスケール) を使い、頭の傾きや向きの影響を減らす
                     const P3 = (i) => { const p = landmarks[i]; return [p.x * w, p.y * h, (p.z || 0) * w]; };
@@ -8532,6 +8728,7 @@
                         const hMetric = $('val-horizontal').closest('.metric');
                         if (hMetric.classList.contains('turned') !== turned) {
                             hMetric.classList.toggle('turned', turned);
+                            mm.bh.closest('.mm-row').classList.toggle('turned', turned);
                             $('hint-horizontal').textContent = turned ? '顔が横を向いているあいだは、正しくはかれません。正面を向いてください'
                                 : BAR_HINTS[personMouthOn() ? 'person' : 'std']['hint-horizontal'];
                         }
@@ -8669,6 +8866,7 @@
                         adviceState.lastChangeTime = Date.now();
                         requestAnimationFrame(() => showAdvice(ADVICE_TEXT.noface, ADVICE_STYLE.noface));
                     }
+                    if (now - faceMissingSince > 1200 && !mm.box.classList.contains('noface')) requestAnimationFrame(() => setMiniNoFace(true));
                 }
                 canvasCtx.restore();
             };
@@ -8826,6 +9024,7 @@
                 hDead.on = false;
                 hDead.over = 0;
                 setMouthBars(0, 0, 0, 0);
+                setMiniNoFace(false);
                 areaBuffer.length = 0;
                 faceMissingSince = 0;
             }
