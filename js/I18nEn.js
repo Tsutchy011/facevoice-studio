@@ -1229,7 +1229,12 @@ window.I18N_EN = {
 "たての開き": "Vertical opening",
 "横の広がり": "Width",
 "顔が見つかりません": "No face found",
-"声の高さと大きさ": "Pitch & loudness"
+"声の高さと大きさ": "Pitch & loudness",
+"声を出すと、ここに響きの形が出ます": "Make a sound to see your voice tone here",
+"低い音": "Low",
+"高い音": "High",
+"スペクトル包絡": "Spectral envelope",
+"声を出すと出ます": "Make a sound"
 },
 "patterns": [
 [

@@ -53,13 +53,14 @@
     <link rel="stylesheet" href="css/app_style.css?v=22">
 
     <!-- Local Logic (Loaded as Globals) -->
-    <script src="js/I18nEn.js?v=3"></script>
+    <script src="js/I18nEn.js?v=4"></script>
     <script src="js/RomajiData.js?v=1"></script>
     <script src="js/I18n.js?v=1"></script>
     <script src="js/PhraseWrap.js?v=2"></script>
     <script src="js/DataRecorder.js?v=2"></script>
     <script src="js/MediaRecorder.js?v=4"></script>
     <script src="js/FormantLPC.js?v=1"></script>
+    <script src="js/VoiceEnvelope.js?v=1"></script>
     <script src="js/AudioAnalyzer.js?v=12"></script>
     <script src="js/PcmRecorder.js?v=3"></script>
     <script src="js/CameraManager.js?v=3"></script>
@@ -7969,6 +7970,36 @@
             let voiceLast = 0;
             const micIsOn = () => { const an = demo.audioAnalyzer; return !!(an && an.analyser && an.source); };
 
+            // 声の響き (2026-12-08 から): 声のスペクトル包絡 (倍音の山をなめらかにつないだ線。js/VoiceEnvelope.js) を、
+            // 声の高さのグラフの下 (カメラなしの横長の欄では右) に出す。場所が足りないとき (スマホで口のバーも出しているときなど) は
+            // 出さず、計算もしない。声の高さが取れた (声を出している) ときだけ求め、声が止まったら、さっきの形をうすく残す
+            const ENV_FRESH_MS = 500;    // これより長く声が止まったら、さっきの形をうすく出す
+            let envWanted = false;       // 直前に描いたとき、響きのグラフを出す場所があったか
+            let envCur = null;           // {hz, db, maxHz, f0, t}。db と f0 (声の高さ) は、となりあう回の平均 (ちらつかないように)
+            // 声の出はじめ・終わりの回は、波形の半分ほどが無音で、声の高さを 2〜3 倍にまちがえやすい (合成した声で 260 Hz → 960 Hz)。
+            // そこで、前の回から声の高さが急に (5 半音より大きく) 変わった回と、声の出はじめの回は、すぐには使わず、
+            // 次の回と声の高さが合ったら (3 半音以内) 使う。表示は 1 回 (約 60 ms) おくれるだけ
+            const ENV_JUMP_ST = 5, ENV_AGREE_ST = 3, ENV_CAND_MS = 200;
+            let envCand = null;          // {f0, t}: まだ使っていない回
+            const semitonesApart = (a, b) => Math.abs(12 * Math.log2(a / b));
+
+            function updateEnvelope(an, now, f0) {
+                const e = window.VoiceEnvelope.fromBuffer(an.floatTimeData, an.sampleRate, f0);
+                if (!e) return;
+                const cont = envCur && now - envCur.t < ENV_FRESH_MS && envCur.db.length === e.db.length && envCur.maxHz === e.maxHz;
+                if (cont && semitonesApart(f0, envCur.f0) <= ENV_JUMP_ST) {
+                    for (let i = 0; i < e.db.length; i++) envCur.db[i] = 0.5 * envCur.db[i] + 0.5 * e.db[i];
+                    envCur.f0 = Math.exp(0.5 * Math.log(envCur.f0) + 0.5 * Math.log(f0));
+                    envCur.t = now;
+                    envCand = null;
+                } else if (envCand && now - envCand.t < ENV_CAND_MS && semitonesApart(f0, envCand.f0) <= ENV_AGREE_ST) {
+                    envCur = { hz: e.hz, db: Float32Array.from(e.db), maxHz: e.maxHz, f0, t: now };
+                    envCand = null;
+                } else {
+                    envCand = { f0, t: now };
+                }
+            }
+
             function sampleVoice(now) {
                 const an = demo.audioAnalyzer;
                 const lv = an.getInputLevel();
@@ -7977,6 +8008,8 @@
                 if (active) { const p = an.measurePitch(); if (p.hz > 0 && p.confidence > 0.5) hz = p.hz; }
                 voiceHist.push({ t: now, db: lv.rmsDb, hz, active });
                 while (voiceHist.length && now - voiceHist[0].t > VOICE_SPAN_MS + 500) voiceHist.shift();
+                // 声の響き: 声の高さを測ったのと同じ波形 (an.floatTimeData) から求める
+                if (hz > 0 && envWanted && window.VoiceEnvelope) updateEnvelope(an, now, hz);
             }
 
             function pathRoundRect(ctx, x, y, w, h, r) {
@@ -8142,6 +8175,153 @@
                 }
             }
 
+            // 声の響きのグラフの場所。横に広いとき (カメラなしの横長の欄) は右に、たてにゆとりがあるときは下に置く。
+            // 大きさは、文字の大きさに合わせて拡大したあとの単位 (setupCtx の W, H。CSS の px を CHART_ZOOM で割った値) でくらべる。
+            // 声の高さのグラフが低く (140 未満) なるときは、声の大きさを右のたての棒にして (slim)、グラフの場所を空ける
+            // (横に並べるときは、2つのグラフの上の端もそろう)。どちらにも置けないとき (スマホで口のバーも出しているとき、
+            // 文字をいちばん大きくして欄がせまくなったときなど) は、これまでどおり声の高さだけ
+            const ENV_SIDE_MIN_W = 240, ENV_STACK_MIN_H = 110;
+            function envLayout(x, y, w, h) {
+                if (w >= ENV_SIDE_MIN_W && w >= h * 1.8 && h >= 56) {
+                    const ew = Math.max(120, Math.min(300, Math.round(w * 0.4)));
+                    return { pitch: { x, y, w: w - ew - 10, h, slim: h < 140 }, env: { x: x + w - ew, y, w: ew, h } };
+                }
+                if (h >= ENV_STACK_MIN_H && w >= 100) {
+                    const eh = Math.round(h * 0.45), ph = h - eh - 8;
+                    return { pitch: { x, y, w, h: ph, slim: ph < 140 }, env: { x, y: y + h - eh, w, h: eh } };
+                }
+                return null;
+            }
+
+            // 声の響き (スペクトル包絡) を、(x, y, w, h) の四角に描く (暗い背景の上)。包絡の線だけの、シンプルな図。
+            // 横は 0〜5 kHz、たては、いちばん強いところを上にして 40 dB 下まで。山の位置が、声の響き (フォルマント)。
+            // 研究モードは、見出しを「スペクトル包絡」にして、kHz の目もりを出す (ふだんは「低い音」「高い音」)。
+            // 研究モードでは、声の高さ (F0) も重ねる (2026-12-08 から。目もりが 3 つのグラフ): 右の目もり (Hz。対数で 50〜500 Hz) の
+            // 高さに、ピンクの横線と点で出し、見出しの右に「F0 120 Hz」と数を出す。左の目もりは強さ (いちばん強いところが 0 dB)。
+            // 横線と包絡の線が交わるところに、意味はない。グラフが低い (60 未満) ときは、文字が重なるので、左右の目もりの数は出さない
+            // (横線・点・右のふちの短い線・見出しの数は出す)。ふだんのモードは、これまでどおり包絡の線だけ
+            const F0_AXIS_LO = 50, F0_AXIS_HI = 500, F0_AXIS_TICKS = [100, 200, 400], ENV_AXIS_NUM_MIN_GH = 60;
+            function drawEnvBox(ctx, x, y, w, h, now) {
+                const fsz = 11, research = isResearch(), env = envCur;
+                const fresh = !!env && now - env.t < ENV_FRESH_MS;
+                const title = research ? 'スペクトル包絡' : '声の響き';
+                ctx.font = `${fsz}px ${CHART_FONT}`;
+                ctx.textAlign = 'left';
+                ctx.fillStyle = '#cbd5e1';
+                ctx.fillText(title, x + 2, y + fsz);
+                const f0 = research && env && env.f0 > 0 ? env.f0 : 0;
+                if (f0) {
+                    // 見出しの右に、いまの声の高さ (声が止まっているあいだは灰色。見出しより少し小さい字)。入りきらないときは「F0」を外し、
+                    // それでも入らないとき (文字をいちばん大きくして、欄がせまいときなど) は出さない (横線と右の目もりで分かる)
+                    const room = w - 4 - ctx.measureText(title).width - 6, hzText = `${Math.round(f0)} Hz`;
+                    ctx.font = `10px ${CHART_FONT}`;
+                    const s = [`F0 ${hzText}`, hzText].find(t => ctx.measureText(t).width <= room);
+                    if (s) { ctx.textAlign = 'right'; ctx.fillStyle = fresh ? '#f9a8d4' : '#94a3b8'; ctx.fillText(s, x + w - 2, y + fsz); }
+                }
+                const top = y + fsz + 6, gh = y + h - top - 1, gx = x + 2, gw = w - 4;
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(gx + 0.5, top + 0.5, gw - 1, gh - 1);
+                if (gh < 16) return;
+                if (!env) {
+                    // まだ声を出していない (この練習で、声の高さが取れていない) とき。入りきらないときは、短い案内にする
+                    const maxLines = Math.floor((gh - 6) / 15);
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.textAlign = 'center';
+                    for (const hint of ['声を出すと、ここに響きの形が出ます', '声を出すと出ます']) {
+                        const lines = canvasLines(ctx, hint, gw - 12);
+                        if (lines.length > maxLines) continue;
+                        lines.forEach((ln, i) => ctx.fillText(ln, gx + gw / 2, top + gh / 2 - (lines.length - 1) * 7.5 + i * 15 + 4));
+                        break;
+                    }
+                    return;
+                }
+                const xOf = (f) => gx + gw * f / env.maxHz;
+                // 1 kHz ごとの、うすいたての線
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.07)';
+                for (let f = 1000; f < env.maxHz; f += 1000) {
+                    const px = Math.round(xOf(f)) + 0.5;
+                    ctx.beginPath(); ctx.moveTo(px, top + 1); ctx.lineTo(px, top + gh - 1); ctx.stroke();
+                }
+                let mx = -Infinity;
+                for (const v of env.db) if (v > mx) mx = v;
+                const RANGE_DB = 40, pad = 5;
+                const yOf = (d) => top + pad + (gh - pad - 2) * Math.min(1, Math.max(0, (mx - d) / RANGE_DB));
+                const n = env.db.length;
+                ctx.save();
+                ctx.beginPath(); ctx.rect(gx, top, gw, gh); ctx.clip();
+                ctx.globalAlpha = fresh ? 1 : 0.4;   // 声が止まっているあいだは、さっきの形をうすく
+                ctx.beginPath();
+                ctx.moveTo(xOf(env.hz[0]), top + gh);
+                for (let i = 0; i < n; i++) ctx.lineTo(xOf(env.hz[i]), yOf(env.db[i]));
+                ctx.lineTo(xOf(env.hz[n - 1]), top + gh);
+                ctx.closePath();
+                ctx.fillStyle = 'rgba(251, 191, 36, 0.16)';
+                ctx.fill();
+                ctx.beginPath();
+                for (let i = 0; i < n; i++) { const px = xOf(env.hz[i]), py = yOf(env.db[i]); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
+                ctx.strokeStyle = '#fbbf24';   // 母音の練習の小さな図の「いまの声」の点と同じ色
+                ctx.lineWidth = 2;
+                ctx.lineJoin = 'round';
+                ctx.stroke();
+                // 声の高さ (研究モード): 右の目もりの高さの横線。右はしは点にして、右の目もりの数の手前で止める
+                const yF = (f) => top + gh - 4 - (gh - 10) * Math.log(Math.min(F0_AXIS_HI, Math.max(F0_AXIS_LO, f)) / F0_AXIS_LO) / Math.log(F0_AXIS_HI / F0_AXIS_LO);
+                const axisNums = research && gh >= ENV_AXIS_NUM_MIN_GH;
+                ctx.font = `10px ${CHART_FONT}`;
+                const rightCol = axisNums ? Math.max(...F0_AXIS_TICKS.map(f => ctx.measureText(String(f)).width)) + 12 : 9;
+                if (f0) {
+                    const py = Math.round(yF(f0)) + 0.5, ex = gx + gw - rightCol;
+                    ctx.strokeStyle = '#f9a8d4';   // 声の高さのグラフの線と同じ色
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath(); ctx.moveTo(gx + 1, py); ctx.lineTo(ex, py); ctx.stroke();
+                    ctx.fillStyle = '#f9a8d4';
+                    ctx.beginPath(); ctx.arc(ex, py, 2.6, 0, Math.PI * 2); ctx.fill();
+                }
+                ctx.restore();
+                // 目もりの文字は、包絡の線と重なっても読めるよう、欄の背景の色で ふちどりしてから書く
+                ctx.font = `10px ${CHART_FONT}`;
+                ctx.strokeStyle = 'rgba(12, 15, 19, 0.85)';
+                ctx.lineWidth = 3;
+                const label = (s, px, py) => { ctx.strokeText(s, px, py); ctx.fillText(s, px, py); };
+                if (f0) {
+                    // 右の目もり: 声の高さ (Hz)。右のふちに短い線、グラフが高いときは数も
+                    ctx.fillStyle = 'rgba(249, 168, 212, 0.85)';
+                    ctx.textAlign = 'right';
+                    for (const f of F0_AXIS_TICKS) {
+                        const py = yF(f);
+                        ctx.fillRect(gx + gw - 5, Math.round(py), 4, 1);
+                        if (axisNums) label(String(f), gx + gw - 7, py + 3.5);
+                    }
+                }
+                if (axisNums) {
+                    // 左の目もり: 強さ (いちばん強いところが 0 dB)。いちばん下の「−40」は、下の目もりの「1k」と重なるとき (欄がせまいとき) は出さない
+                    ctx.fillStyle = '#64748b';
+                    ctx.textAlign = 'left';
+                    for (const v of [0, -20, -40]) {
+                        const s = v === 0 ? '0 dB' : `−${-v}`;
+                        if (v === -40 && gx + 3 + ctx.measureText(s).width + 4 > xOf(1000) - ctx.measureText('1k').width / 2) continue;
+                        const py = Math.min(top + gh - 6, Math.max(top + 8, yOf(mx + v)));
+                        label(s, gx + 3, py + 3.5);
+                    }
+                }
+                // 横の目もり: 研究モードは kHz、ふだんは「低い音」「高い音」(グラフが低いときは出さない)
+                if (gh >= 40) {
+                    ctx.fillStyle = '#64748b';
+                    if (research) {
+                        ctx.textAlign = 'center';
+                        for (let f = 1000; f < env.maxHz; f += 1000) {
+                            const px = xOf(f);
+                            if (px < gx + gw - 10) label(`${f / 1000}k`, px, top + gh - 4);
+                        }
+                    } else {
+                        ctx.textAlign = 'left';
+                        label('低い音', gx + 4, top + gh - 4);
+                        ctx.textAlign = 'right';
+                        label('高い音', gx + gw - 4, top + gh - 4);
+                    }
+                }
+            }
+
             function drawVoicePanel(now) {
                 const last = voiceHist.length ? voiceHist[voiceHist.length - 1] : null;
                 voicePanel.dataset.level = !micIsOn() ? 'off' : last && last.active ? 'voice' : 'quiet';
@@ -8149,8 +8329,14 @@
                 const { ctx, W, H } = setupCtx(voiceCanvas);
                 ctx.clearRect(0, 0, W, H);
                 // スマホで、映像の横に口のバーも出しているときは、場所が少ないので、つめて描く (slim。上下の余白も少しつめる)
-                if (phoneMq.matches && !mouthMiniEl.hidden) drawVoiceBox(ctx, 6, 3, W - 12, H - 6, now, false, true);
-                else drawVoiceBox(ctx, 6, 6, W - 12, H - 12, now);
+                const slim = phoneMq.matches && !mouthMiniEl.hidden;
+                const x = 6, y = slim ? 3 : 6, w = W - 12, h = H - (slim ? 6 : 12);
+                // 声の響きは、マイクを使っていて、出す場所があるときだけ
+                const lay = micIsOn() && window.VoiceEnvelope ? envLayout(x, y, w, h) : null;
+                envWanted = !!lay;
+                if (!lay) { drawVoiceBox(ctx, x, y, w, h, now, false, slim); return; }
+                drawVoiceBox(ctx, lay.pitch.x, lay.pitch.y, lay.pitch.w, lay.pitch.h, now, false, lay.pitch.slim);
+                drawEnvBox(ctx, lay.env.x, lay.env.y, lay.env.w, lay.env.h, now);
             }
 
             // 小さい窓: 映像と声のようすが、スクロールで 6割ほど隠れたら出す (スマホの練習の画面)。
@@ -8325,7 +8511,9 @@
                 if (!panelShown && !phoneMq.matches) return;
                 voiceLast = now;
                 if (micIsOn()) sampleVoice(now);
+                else if (envCur || envCand) envCur = envCand = null;   // マイクを切ったら、声の響きの形を消す (次の練習は、まっさらから)
                 if (panelShown) drawVoicePanel(now);
+                else envWanted = false;   // 映像の横の欄が出ていないときは、声の響きを計算しない
                 updatePip();
                 if (!pipEl.hidden) drawPip(now);
             }
