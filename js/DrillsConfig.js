@@ -127,6 +127,76 @@ window.DrillsConfig = (function () {
         category: 'twister', categoryLabel: '早口ことば', subset: 'twister', itaId: null
     }));
 
+    // 滑舌トレーニングシート (レッスンで使う紙。2026-12-09 に PDF をもらった) の早口ことば。
+    // 「滑舌チャレンジ」の5つ (=「早口言葉バリエーション集」の「定番・音の切り替えトレーニング」と同じ) と、
+    // バリエーション集の4つの分類を、それぞれ1つのまとまりにする。文字はシートのとおり。
+    // kana はモーラ数を数えるための読み。シートに読みがない文は、ふつうの読みにした (白酒 = しろざけ、診療所 = しんりょうじょ など)
+    const SHEET_PHRASE_GROUPS = [
+        {
+            id: 'ph_sheet_std', title: '滑舌チャレンジ',
+            items: [
+                ['sh_namamugi', '生麦生米生卵', 'なまむぎなまごめなまたまご'],
+                ['sh_makigami', '赤巻紙青巻紙黄巻紙', 'あかまきがみあおまきがみきまきがみ'],
+                ['sh_kyaku', '隣の客はよく柿食う客だ', 'となりのきゃくはよくかきくうきゃくだ'],
+                ['sh_tokkyo', '東京特許許可局', 'とうきょうとっきょきょかきょく'],
+                ['sh_basugasu', 'バスガス爆発', 'ばすがすばくはつ']
+            ]
+        },
+        {
+            id: 'ph_sheet_plosive', title: '破裂音・濁音を鍛える',
+            items: [
+                ['sh_bobu', '僕ボブ、バナナの瓶をバスでばらまく', 'ぼくぼぶ、ばななのびんをばすでばらまく'],
+                ['sh_boots', '僕のブーツはボロボロブーツ', 'ぼくのぶーつはぼろぼろぶーつ'],
+                ['sh_byobu', '坊主が屏風に上手に坊主の絵を描いた', 'ぼうずがびょうぶにじょうずにぼうずのえをかいた'],
+                ['sh_kani', '噛むとよく噛むカニ', 'かむとよくかむかに'],
+                ['sh_gomi', 'ゴミごみ箱 ごちゃごちゃ ゴミ箱 ごみ', 'ごみごみばこごちゃごちゃごみばこごみ']
+            ]
+        },
+        {
+            id: 'ph_sheet_ra', title: 'ラ行・巻き舌を明瞭に',
+            items: [
+                ['sh_rule', 'あのラリルレロはルール違反', 'あのらりるれろはるーるいはん'],
+                ['sh_rarirure', 'ラリルレロ、ララリルロ、ルルレロラ', 'らりるれろ、ららりるろ、るるれろら'],
+                ['sh_rola', 'ローラがルアーでアロワナを釣った', 'ろーらがるあーであろわなをつった'],
+                ['sh_roba', '長老ロバ、ろくろを回す', 'ちょうろうろば、ろくろをまわす']
+            ]
+        },
+        {
+            id: 'ph_sheet_sa', title: 'サ行・シャ行をクリアに',
+            items: [
+                ['sh_shinsatsu', '新設診療所 診察室 視察中', 'しんせつしんりょうじょしんさつしつしさつちゅう'],
+                ['sh_shirozake', '白酒好きの清酒好き', 'しろざけずきのせいしゅずき'],
+                ['sh_shosha', '書写山の書写生', 'しょしゃざんのしょしゃせい'],
+                ['sh_shussha', '出社初日、出張準備中', 'しゅっしゃしょにち、しゅっちょうじゅんびちゅう']
+            ]
+        },
+        {
+            id: 'ph_sheet_long', title: '長文・チャレンジ系',
+            items: [
+                ['sh_takegaki', '隣の竹垣に竹立てかけたのは、竹立てかけたかったから竹立てかけたのです',
+                    'となりのたけがきにたけたてかけたのは、たけたてかけたかったからたけたてかけたのです'],
+                ['sh_majutsu', '魔術師魔術修行中', 'まじゅつしまじゅつしゅぎょうちゅう'],
+                ['sh_pajama', '赤パジャマ青パジャマ黄パジャマ', 'あかぱじゃまあおぱじゃまきぱじゃま'],
+                ['sh_kisha', '貴社の記者が汽車で帰社した', 'きしゃのきしゃがきしゃできしゃした'],
+                ['sh_kugi', 'この釘は引き抜きにくい釘だ', 'このくぎはひきぬきにくいくぎだ']
+            ]
+        }
+    ].map(g => Object.assign(g, {
+        items: g.items.map(([id, text, kana]) => ({
+            id, text, kana, title: text,
+            mora: window.MoraCount ? window.MoraCount.count(kana) : 0,
+            category: 'sheet', categoryLabel: '滑舌トレーニングシート', subset: 'twister', itaId: null
+        }))
+    }));
+
+    // 滑舌トレーニングシートの「自己評価チェック」。五十音・滑舌フレーズの結果に出す (2026-12-09 から)。
+    // 記録 (selfCheck) と、研究用の CSV (self_voice_forward など) にも残す。並びを変えないこと
+    const SELF_CHECK = [
+        { key: 'voiceForward', text: '声がしっかり前に出ていた' },
+        { key: 'clearEndings', text: '語尾まではっきり言えていた' },
+        { key: 'weakSounds', text: '苦手な音がわかった（例：ラ行、サ行 など）' }
+    ];
+
     // ---- 3. 抑揚・共鳴 ----
     // fn(u) (0 <= u <= 1) は、基準の高さ (練習の前に確かめた、いつもの声の高さ) からの半音を返す。
     // kind:
@@ -304,7 +374,8 @@ window.DrillsConfig = (function () {
     }
 
     // 滑舌フレーズ (2026-12-06 から): 1つずつではなく、いくつかをまとめて続けて読む (5つほど)。
-    //  - ph_twister: 台本 第4回「滑舌トレーニング2」の早口ことば3つ (台本のとおり)
+    //  - ph_sheet_*: 滑舌トレーニングシートの早口ことば (2026-12-09 から。いちばん上に出す)
+    //  - ph_twister: 台本 第4回「滑舌トレーニング2」の早口ことば3つ (台本のとおり。シートの「滑舌チャレンジ」の一部)
     //  - ph_youon・ph_giongo1・2: 台本にはない。ITAコーパスの、拗音・外来音・擬音語の文 (文章読みの ②・⑤ の区分と同じ文)
     //  - gojuon: 北原白秋「五十音」(台本にはない。1つで長いので、そのまま)
     // 以前の「青い空」(評価①) は、文章読みの「定番・評価用」で読む
@@ -314,24 +385,33 @@ window.DrillsConfig = (function () {
         return Object.assign({ id, title, label: title, text: items.map(p => p.text).join('\n'), mora: items.reduce((s, p) => s + (p.mora || 0), 0), items, isSet: true, itaId: null }, extra);
     }
     function getArticPhrases() {
-        const out = [makePhraseSet('ph_twister', `台本の早口ことば（${TONGUE_TWISTERS.length}つ）`, TONGUE_TWISTERS, {
-            countWord: 'つ', category: 'twister', categoryLabel: '早口ことば', subset: 'twister', fromScript: true,
+        // group: 'sheet' = 滑舌トレーニングシート・台本のもの、'extra' = そのほか (選ぶ欄で、見出しを分ける)
+        const out = SHEET_PHRASE_GROUPS.map(g => makePhraseSet(g.id, `${g.title}（${g.items.length}つ）`, g.items, {
+            countWord: 'つ', category: 'sheet', categoryLabel: '滑舌トレーニングシート', subset: 'twister',
+            fromSheet: true, group: 'sheet',
+            note: `滑舌トレーニングシートの「${g.title}」です。速さを競わず、ゆっくり、ひと音ずつはっきり読みます。`,
+            source: '滑舌トレーニングシート（昔から伝わる早口ことばなど）'
+        }));
+        out.push(makePhraseSet('ph_twister', `台本の早口ことば（${TONGUE_TWISTERS.length}つ）`, TONGUE_TWISTERS, {
+            countWord: 'つ', category: 'twister', categoryLabel: '早口ことば', subset: 'twister', fromScript: true, group: 'sheet',
             note: '台本 第4回「滑舌トレーニング2」の早口ことばです。速さを競わず、ゆっくり、ひと音ずつはっきり読みます。',
             source: '昔から伝わる早口ことば'
-        })];
+        }));
         const P = window.PassagesITA;
+        const extra = [];
         if (P) {
             const e2 = P.list('e2'), r5 = P.list('r5');
-            if (e2.length) out.push(makePhraseSet('ph_youon', `拗音・外来音（${e2.length}文）`, e2, { category: 'e2', categoryLabel: '拗音・外来音', subset: 'emotion' }));
-            P.chunk(r5).forEach((g, i, arr) => out.push(makePhraseSet(`ph_giongo${i + 1}`, `擬音語・拗音${arr.length > 1 ? ' ' + (i + 1) : ''}（${g.length}文）`, g,
+            if (e2.length) extra.push(makePhraseSet('ph_youon', `拗音・外来音（${e2.length}文）`, e2, { category: 'e2', categoryLabel: '拗音・外来音', subset: 'emotion' }));
+            P.chunk(r5).forEach((g, i, arr) => extra.push(makePhraseSet(`ph_giongo${i + 1}`, `擬音語・拗音${arr.length > 1 ? ' ' + (i + 1) : ''}（${g.length}文）`, g,
                 { category: 'r5', categoryLabel: '擬音語・拗音', subset: 'recitation' })));
             const goj = P.list('classic').find(p => p.id === 'gojuon');
-            if (goj) out.push(goj);
+            if (goj) extra.push(goj);
         } else if (window.MoraCount && window.MoraCount.PASSAGES) {
             const goj = window.MoraCount.PASSAGES.find(p => p.id === 'gojuon');
-            if (goj) out.push(goj);
+            if (goj) extra.push(goj);
         }
-        return out;
+        // 五十音 (北原白秋) の文章は、文章読みと同じものを使うので、group は付けない (付けないものは「そのほか」)
+        return out.concat(extra);
     }
     // 以前の設定に残っている滑舌フレーズ (1つずつ選んでいたころの id) を、それが入っているセットに読みかえる
     function articPhraseIdOf(id, phrases) {
@@ -354,6 +434,8 @@ window.DrillsConfig = (function () {
         ROW_GAP_MS,
         ARTIC_REPS,
         TONGUE_TWISTERS,
+        SHEET_PHRASE_GROUPS,
+        SELF_CHECK,
         INTONATION_PATTERNS,
         LEGACY_PATTERN_IDS,
         keyCurve,

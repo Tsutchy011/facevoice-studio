@@ -50,11 +50,11 @@
         crossorigin="anonymous"></script>
 
     <!-- Custom Styles -->
-    <link rel="stylesheet" href="css/app_style.css?v=22">
+    <link rel="stylesheet" href="css/app_style.css?v=24">
 
     <!-- Local Logic (Loaded as Globals) -->
-    <script src="js/I18nEn.js?v=4"></script>
-    <script src="js/RomajiData.js?v=1"></script>
+    <script src="js/I18nEn.js?v=6"></script>
+    <script src="js/RomajiData.js?v=2"></script>
     <script src="js/I18n.js?v=1"></script>
     <script src="js/PhraseWrap.js?v=2"></script>
     <script src="js/DataRecorder.js?v=2"></script>
@@ -71,10 +71,11 @@
     <script src="js/VowelCoach.js?v=10"></script>
     <script src="js/MoraCount.js?v=5"></script>
     <script src="js/PassagesITA.js?v=2"></script>
-    <script src="js/DrillsConfig.js?v=7"></script>
+    <script src="js/DrillsConfig.js?v=8"></script>
     <script src="js/CompareCharts.js?v=8"></script>
-    <script src="js/ResearchExport.js?v=9"></script>
+    <script src="js/ResearchExport.js?v=10"></script>
     <script src="js/EnvCheck.js?v=1"></script>
+    <script src="js/ResultShot.js?v=1"></script>
     <script src="js/DemoCore.js?v=6"></script>
 </head>
 
@@ -414,7 +415,7 @@
 
                     <div class="mode-panel" data-mode="articulation" hidden>
                         <div id="artic-gojuon-panel">
-                            <p class="mode-desc">滑舌シートの行を、口の形をはっきり切り替えて、ひと音ずつ発声します（テンポガイドは音を出さず文字が光ります）。速さより、はっきり言うことを大事にします。</p>
+                            <p class="mode-desc">滑舌シートの行を、ひと音ずつ発声します（テンポガイドは音を出さず文字が光ります）。シートのとおり、すべて「口の形」「声の抜け」を意識して、口の形をはっきり切り替えます。拗音の行は、リズムよく、舌の動きも意識します。速さより、はっきり言うことを大事にします。</p>
                             <label class="field-label">行のセット</label>
                             <div class="preset-row" id="artic-presets"></div>
                             <div class="row-chips" id="artic-row-chips" role="group" aria-label="練習する行"></div>
@@ -652,12 +653,23 @@
                     <div class="hero-metrics" id="hero-metrics"></div>
                     <p class="result-note" id="result-short-note" hidden>文が短いため、話す速さや語尾の強さは参考値です。</p>
                     <ul class="quality-reasons" id="quality-reasons" hidden></ul>
+                    <!-- 滑舌トレーニングシートの「自己評価チェック」(五十音・滑舌フレーズのあと。2026-12-09 から) -->
+                    <fieldset class="self-check" id="self-check" hidden>
+                        <legend class="self-check-title">自己評価チェック</legend>
+                        <p class="self-check-desc">滑舌トレーニングシートのチェックです。できたものに、しるしを付けましょう。</p>
+                        <div class="self-check-list" id="self-check-list"></div>
+                    </fieldset>
                     <div class="player-row">
                         <audio id="take-audio" controls preload="auto" aria-label="この練習の録音"></audio>
                         <div class="seg seg-s" id="play-source" hidden>
                             <button type="button" data-src="current" aria-pressed="true">今回</button>
                             <button type="button" data-src="previous" aria-pressed="false">前回</button>
                         </div>
+                        <!-- 音の出口 (パソコンで、スピーカーやイヤホンなど出口が2つ以上あるときだけ出す) -->
+                        <label class="out-pick" id="out-pick" hidden>
+                            <span class="out-pick-label">音の出口</span>
+                            <select id="audio-out" class="select"></select>
+                        </label>
                     </div>
                     <div class="panel-actions summary-actions">
                         <button id="btn-result-goto-live" class="btn btn-secondary result-back" type="button">
@@ -665,6 +677,9 @@
                         </button>
                         <button id="btn-toggle-detail" class="btn btn-ghost details-toggle" type="button" aria-expanded="false" aria-controls="result-details">
                             <span class="dt-open">くわしい結果（グラフと数値）を見る</span><span class="dt-close">くわしい結果を閉じる</span>
+                        </button>
+                        <button id="btn-shot-summary" class="btn btn-ghost shot-btn" type="button">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 16l-5-5-9 9"></path></svg>結果を画像で保存
                         </button>
                     </div>
                     <div class="rest-reminder" id="rest-reminder" hidden>
@@ -735,12 +750,7 @@
                             <p class="chart-summary" id="sum-speech"></p>
                             <div class="chart-body"><canvas id="speechCanvas" class="chart-canvas" role="img"></canvas></div>
                         </div>
-                        <div class="chart-card" data-modes="articulation intonation reading speech file">
-                            <div class="chart-title">語尾の強さ（文ごと<span class="research-only">、dB</span>）</div>
-                            <div class="chart-caption">文の前半にくらべて、後半の声がどれだけ小さくなったかです。下向きの棒が長いほど、語尾が弱くなっています。</div>
-                            <p class="chart-summary" id="sum-tail"></p>
-                            <div class="chart-body"><canvas id="tailCanvas" class="chart-canvas" role="img"></canvas></div>
-                        </div>
+                        <!-- 「語尾の強さ（文ごと）」のグラフは、2026-12-09 にやめた (数値と ◎○△ は残す) -->
                         <div class="chart-card" data-modes="vowel mouth articulation intonation reading speech file">
                             <div class="chart-title">声の明るさ<span class="research-only">（長時間平均スペクトル、dB・Hz）</span></div>
                             <div class="chart-caption">話している間の、低い音から高い音までの強さの分布です。高い音の方まで伸びていると、明るい声です。</div>
@@ -760,10 +770,15 @@
                         </div>
                         <div id="offline-advice-container" class="advice-body"></div>
                     </div>
-                    <!-- グラフを見終わったところからも、練習の画面にもどれるようにする -->
-                    <button id="btn-result-goto-live-bottom" class="btn btn-secondary result-back" type="button">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>練習にもどる
-                    </button>
+                    <!-- くわしい結果を画像にする。グラフを見終わったところからも、練習の画面にもどれるようにする -->
+                    <div class="details-end">
+                        <button id="btn-shot-details" class="btn btn-ghost shot-btn" type="button">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 16l-5-5-9 9"></path></svg>くわしい結果を画像で保存
+                        </button>
+                        <button id="btn-result-goto-live-bottom" class="btn btn-secondary result-back" type="button">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>練習にもどる
+                        </button>
+                    </div>
                 </div>
             </div>
         </section>
@@ -1073,6 +1088,19 @@
         <button class="btn btn-secondary sheet-close" type="button" data-close>閉じる</button>
     </div>
 
+    <!-- 結果を画像にする (2026-12-09 から)。作った画像を見てから保存する -->
+    <div id="shot-sheet" class="sheet" role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="shot-title" hidden>
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="sheet-title" id="shot-title">結果の画像</div>
+        <p class="sheet-desc" id="shot-status" role="status">画像を作っています…</p>
+        <div class="shot-preview" id="shot-preview" hidden><img id="shot-img" alt=""></div>
+        <p class="sheet-note" id="shot-hint" hidden>画像を長押しして、写真に保存することもできます。</p>
+        <div class="sheet-buttons">
+            <button class="btn btn-secondary" type="button" data-close>閉じる</button>
+            <button class="btn btn-primary" type="button" id="btn-shot-save" disabled>保存する</button>
+        </div>
+    </div>
+
     <div id="mic-sheet" class="sheet" role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="mic-title" hidden>
         <div class="sheet-handle" aria-hidden="true"></div>
         <div class="sheet-title" id="mic-title">マイクのチェック</div>
@@ -1141,6 +1169,11 @@
             </details>
         </div>
         <div class="sheet-section">このアプリについて / 出典</div>
+        <!-- 著作権と、レッスンの出典 (2026-12-09 にユーザーが決めた文) -->
+        <div class="about-credit">
+            <p class="about-copy" data-i18n-skip>© 2026 Shinya Tsuji (Arai Lab, Sophia University)</p>
+            <p class="about-lesson">練習の内容と、姿勢・呼吸の説明の一部は、上智大学 荒井研究室の話し方レッスン（講師：アナウンサーの鹿島田千帆さん）をもとにしています。</p>
+        </div>
         <div class="help-faq">
             <details id="help-about">
                 <summary>音読の文章の出典</summary>
@@ -1151,7 +1184,7 @@
                         <li>小口純矢，金井郁也，小田恭央，齊藤剛史，森勢将雅：「ITAコーパス：パブリックドメインの音素バランス文からなる日本語テキストコーパスの構築と基礎評価」，情報処理学会研究報告，vol. 2021-MUS-131, no. 31, pp. 1-6, 2021.</li>
                     </ul>
                     <p style="margin:8px 0 0;">文の読みとモーラ数は、ITAコーパスの公式の読みに合わせています。区分「定番・評価用」の「五十音」は、北原白秋の詩の一部です。</p>
-                    <p style="margin:8px 0 0;">区分「定番・評価用」の「評価①〜⑤」は、ボイストレーニングのレッスンの前後に録音する文です。このうち④と⑤は、NTT-AT の音素バランス文から選んだ文です。滑舌の「早口ことば」は、昔から伝わる早口ことばです。</p>
+                    <p style="margin:8px 0 0;">区分「定番・評価用」の「評価①〜⑤」は、ボイストレーニングのレッスンの前後に録音する文です。このうち④と⑤は、NTT-AT の音素バランス文から選んだ文です。滑舌フレーズの早口ことばは、レッスンで使う「滑舌トレーニングシート」のもので、昔から伝わる早口ことばなどです。</p>
                 </div>
             </details>
         </div>
@@ -1184,6 +1217,7 @@
                 <button class="btn btn-primary btn-lg" type="button" id="btn-welcome-camera">カメラを使ってはじめる</button>
                 <button class="btn btn-secondary" type="button" id="btn-welcome-nocam">カメラなしではじめる（声だけ）</button>
             </div>
+            <p class="welcome-copy" data-i18n-skip>© 2026 Shinya Tsuji (Arai Lab, Sophia University)</p>
         </div>
     </div>
 
@@ -1250,12 +1284,13 @@
                 articRows: ['a', 'ka', 'sa', 'ta', 'ra'],
                 articTempo: 'slow',  // 台本は「ゆっくり」
                 articReps: 1,        // 1行を続けて言う回数 (台本は「5回ずつ」)
-                articPhraseId: 'ph_twister', // 滑舌フレーズのまとまり (2026-12-06 から、いくつかをまとめて読む)
+                articPhraseId: 'ph_sheet_std', // 滑舌フレーズのまとまり (2026-12-06 から、いくつかをまとめて読む。2026-12-09 から、はじめはシートの「滑舌チャレンジ」)
                 intonationSub: 'trace',
                 intonationPattern: 'scale3',
                 emotionPassageId: 'ita_e001',
                 emotionPair: 'bright',
                 evalLesson: 1,       // 評価用の5文の ⑤ (第何回の文か)
+                audioOut: '',        // 録音を聞く出口 (setSinkId の機器 ID。'' はいつもの出口。2026-12-09 から)
                 researchMeta: { participantId: '', sessionNo: '', phase: 'pre', memo: '' }
             }, storedSettings);
             if (storedSettings.hideRealtime && !storedSettings.liveView) settings.liveView = 'hide'; // 以前の設定を引き継ぐ
@@ -1291,6 +1326,7 @@
             if (!DrillsConfig.EMOTION_PAIRS[settings.emotionPair]) settings.emotionPair = 'bright';
             delete settings.resonanceVowel; // 以前の「共鳴チェック」の母音 (いまは使わない)
             settings.evalLesson = [1, 2, 3, 4].includes(Number(settings.evalLesson)) ? Number(settings.evalLesson) : 1;
+            if (typeof settings.audioOut !== 'string') settings.audioOut = '';
             if (!settings.researchMeta || typeof settings.researchMeta !== 'object') {
                 settings.researchMeta = { participantId: '', sessionNo: '', phase: 'pre', memo: '' };
             }
@@ -1621,7 +1657,7 @@
 
             // ---------- Sheets (設定 / 録画・保存 / マイクのチェック / 使い方) ----------
             const backdrop = $('sheet-backdrop');
-            const sheets = [$('settings-sheet'), $('save-sheet'), $('mic-sheet'), $('help-sheet')];
+            const sheets = [$('settings-sheet'), $('save-sheet'), $('mic-sheet'), $('help-sheet'), $('shot-sheet')];
             let openedSheet = null;
             let onSheetDismiss = null;
             let sheetReturnFocus = null;
@@ -1800,6 +1836,7 @@
             demo.startRecording = async () => {
                 if (cameraState !== 'on') { toast('カメラを使っているときに録画できます'); return; }
                 stopPlayback();
+                setSessionType('auto');
                 try {
                     await origStartRecording();
                 } catch (e) {
@@ -2102,11 +2139,17 @@
             const articPhraseSelect = $('artic-phrase-select');
             // 文の名前。セルフ練習では、コーパスの番号 (E001 など) は出さない (文章読みと同じ)
             const drillPassageLabel = (p) => (isResearch() && p.itaId ? `${p.itaId}　${p.title}` : p.title);
-            for (const p of articPhrases) {
-                const o = document.createElement('option');
-                o.value = p.id;
-                o.textContent = drillPassageLabel(p);
-                articPhraseSelect.appendChild(o);
+            // 滑舌トレーニングシート (と台本) のまとまりと、そのほかに分けて並べる (2026-12-09 から)
+            for (const [label, test] of [['滑舌トレーニングシート', p => p.group === 'sheet'], ['そのほか（シートにはない文）', p => p.group !== 'sheet']]) {
+                const og = document.createElement('optgroup');
+                og.label = label;
+                for (const p of articPhrases.filter(test)) {
+                    const o = document.createElement('option');
+                    o.value = p.id;
+                    o.textContent = drillPassageLabel(p);
+                    og.appendChild(o);
+                }
+                if (og.children.length) articPhraseSelect.appendChild(og);
             }
             // 1つずつ選んでいたころの設定は、それが入っているまとまりに読みかえる
             settings.articPhraseId = DrillsConfig.articPhraseIdOf(settings.articPhraseId, articPhrases);
@@ -2121,6 +2164,7 @@
                 const u = p.countWord || '文';
                 const count = p.items ? `${p.items.length}${u}を、1${u}ずつ送りながら読みます。` : '';
                 $('artic-phrase-mora').innerHTML = `${count}長さ: <b>${p.mora}</b>${isResearch() ? 'モーラ' : '音'}`
+                    + (p.fromSheet ? '<span class="passage-id">滑舌シート</span>' : '')
                     + (p.fromScript ? '<span class="passage-id">台本 第4回</span>' : '')
                     + (isResearch() && p.itaIds ? `<span class="passage-id">ITA ${escapeHtml(p.itaIds)}</span>` : '');
             }
@@ -2510,6 +2554,7 @@
             }
 
             async function ensureMic() {
+                setSessionType('auto'); // iPhone: 「再生用」にしていたら、マイクを使えるように「自動」にもどす
                 await demo._ensureAudioContext();
                 const an = demo.audioAnalyzer;
                 if (!an.source) throw new Error('マイクを初期化できませんでした');
@@ -4781,6 +4826,40 @@
             }
 
             // 4. 発話と間(ポーズ): 音量包絡 + 発話区間の帯 + 長い間の秒数ラベル
+            // グラフの線を、見やすいように少しなめらかにする (描くときだけ。計算した数値や CSV は、そのまま。2026-12-09 から)
+            //  1. median 点の中央値で、1〜2点だけ飛んだ値をならす (はしの点は、そのまま)
+            //  2. 重み (weights) をつけた前後の平均をとる (はしでは、ある点だけで平均する)
+            function smoothLine(values, { median = 1, weights = [1] } = {}) {
+                const n = values.length;
+                if (n < 3) return Array.from(values);
+                const hm = Math.floor(median / 2);
+                const med = new Array(n);
+                for (let i = 0; i < n; i++) {
+                    if (hm === 0 || i < hm || i >= n - hm) { med[i] = values[i]; continue; }
+                    const w = [];
+                    for (let k = i - hm; k <= i + hm; k++) w.push(values[k]);
+                    w.sort((a, b) => a - b);
+                    med[i] = w[hm];
+                }
+                const hw = Math.floor(weights.length / 2);
+                const out = new Array(n);
+                for (let i = 0; i < n; i++) {
+                    let s = 0, ws = 0;
+                    for (let k = -hw; k <= hw; k++) {
+                        const j = i + k;
+                        if (j < 0 || j >= n) continue;
+                        s += med[j] * weights[k + hw];
+                        ws += weights[k + hw];
+                    }
+                    out[i] = s / ws;
+                }
+                return out;
+            }
+            // 音量の線: 約 0.13 秒 (10ms × 13) の三角の重みで平均する
+            const ENV_SMOOTH = { median: 1, weights: [1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1] };
+            // 声の高さの線: 5点 (約 0.1 秒) の中央値のあと、前後2点ずつ 1:2:3:2:1 で平均する
+            const PITCH_SMOOTH = { median: 5, weights: [1, 2, 3, 2, 1] };
+
             function drawSpeechTimeline(canvas, result, playhead = null) {
                 if (!canvas || !fitCanvas(canvas)) return;
                 const P = chartPalette();
@@ -4833,11 +4912,12 @@
                 ctx.stroke();
                 ctx.setLineDash([]);
 
-                // 音量包絡
+                // 音量包絡 (なめらかにしてから描く)
                 ctx.beginPath();
-                const step = Math.max(1, Math.floor(sp.env.length / (gw * 2)));
-                for (let i = 0; i < sp.env.length; i += step) {
-                    const x = xOf((i * sp.frameMs) / 1000), y = yOf(sp.env[i]);
+                const env = smoothLine(sp.env, ENV_SMOOTH);
+                const step = Math.max(1, Math.floor(env.length / (gw * 2)));
+                for (let i = 0; i < env.length; i += step) {
+                    const x = xOf((i * sp.frameMs) / 1000), y = yOf(env[i]);
                     if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
                 }
                 ctx.strokeStyle = P.line;
@@ -4881,79 +4961,6 @@
                 ctx.lineWidth = 1;
                 ctx.strokeRect(m.left, m.top, gw, gh);
                 if (playhead != null) drawPlayhead(ctx, P, xOf(playhead), m.top, gh);
-            }
-
-            // 5. 語尾の音量変化: 発話区間ごとに前半→後半の dB 差を棒で表示
-            function drawTailChart(canvas, result) {
-                if (!canvas || !fitCanvas(canvas)) return;
-                const P = chartPalette();
-                const { ctx, W, H } = setupCtx(canvas);
-                const m = { top: 26, right: 14, bottom: 28, left: 40 };
-                const gw = W - m.left - m.right, gh = H - m.top - m.bottom;
-
-                ctx.clearRect(0, 0, W, H);
-
-                const sp = result.speech;
-                const segs = (sp && sp.ready ? sp.segments : []).filter(s => s.tailDeltaDb !== null);
-                if (segs.length === 0) {
-                    drawEmpty(ctx, W, H, P, ['0.6秒より長い文がありません']);
-                    return;
-                }
-
-                const maxAbs = Math.max(6, ...segs.map(s => Math.abs(s.tailDeltaDb)));
-                const lim = Math.ceil(maxAbs / 3) * 3;
-                const y0 = m.top + gh / 2;
-                const yOf = (db) => y0 - (Math.max(-lim, Math.min(lim, db)) / lim) * (gh / 2);
-
-                // グリッド
-                ctx.strokeStyle = P.grid;
-                ctx.setLineDash([2, 4]);
-                ctx.beginPath();
-                ctx.fillStyle = P.text;
-                ctx.font = '10px ' + CHART_FONT;
-                ctx.textAlign = 'right';
-                for (const db of [lim, lim / 2, 0, -lim / 2, -lim]) {
-                    const y = yOf(db);
-                    ctx.moveTo(m.left, y); ctx.lineTo(m.left + gw, y);
-                    ctx.fillText((db > 0 ? '+' : '') + db.toFixed(0), m.left - 5, y + 3);
-                }
-                ctx.stroke();
-                ctx.setLineDash([]);
-
-                // 棒
-                const slot = gw / segs.length;
-                const bw = Math.max(4, Math.min(28, slot * 0.55));
-                segs.forEach((s, i) => {
-                    const cx = m.left + slot * (i + 0.5);
-                    const y = yOf(s.tailDeltaDb);
-                    ctx.fillStyle = s.tailDeltaDb < 0 ? cssVar('--warn') : cssVar('--ok');
-                    ctx.fillRect(cx - bw / 2, Math.min(y, y0), bw, Math.abs(y - y0));
-                    ctx.fillStyle = P.muted;
-                    ctx.font = '10px ' + CHART_FONT;
-                    ctx.textAlign = 'center';
-                    if (slot > 24) ctx.fillText(String(i + 1), cx, m.top + gh + 14);
-                });
-
-                // 0dB の基準線
-                ctx.beginPath();
-                ctx.strokeStyle = P.frame;
-                ctx.lineWidth = 1.5;
-                ctx.moveTo(m.left, y0); ctx.lineTo(m.left + gw, y0);
-                ctx.stroke();
-
-                // 見出し
-                ctx.fillStyle = P.text;
-                ctx.font = '11px ' + CHART_FONT;
-                ctx.textAlign = 'left';
-                ctx.fillText(`平均 ${sp.tailDeltaDb >= 0 ? '+' : ''}${sp.tailDeltaDb.toFixed(1)}dB（${segs.length}文）`,
-                    m.left + 2, m.top - 7);
-                ctx.textAlign = 'right';
-                ctx.fillStyle = P.muted;
-                ctx.fillText('dB', m.left - 5, m.top - 7);
-
-                ctx.strokeStyle = P.frame;
-                ctx.lineWidth = 1;
-                ctx.strokeRect(m.left, m.top, gw, gh);
             }
 
             // 6. ピッチ(抑揚)タイムライン: Y軸は中央値からの半音オフセット
@@ -5068,19 +5075,28 @@
                 ctx.beginPath();
                 ctx.strokeStyle = tr ? P.pink : P.pitch;
                 ctx.lineWidth = 2;
-                let started = false, lastT = -1, lastSemi = 0;
                 const tOff = tr ? 256 / 12000 : 0; // ガイドのグラフと同じく、ピッチのフレームの中心の時刻で描く
+                // 声がつながっているところごとに分けて、なめらかにしてから描く。
+                // 無声区間 (0.3秒以上) と、1フレームで6半音を超える跳び (推定の誤り) では線をつながない
+                const runs = [];
+                let run = null, lastT = -1, lastSemi = 0;
                 for (const p of result.pitch) {
                     const isVoiced = p.hz > 0 && p.confidence >= CONF_MIN;
-                    if (!isVoiced) { started = false; continue; }
+                    if (!isVoiced) { run = null; continue; }
                     const semi = toSemi(p.hz);
-                    // 無声区間 (0.3秒以上) と、1フレームで6半音を超える跳び (推定の誤り) では線をつながない
-                    if (started && (p.t - lastT > 0.3 || Math.abs(semi - lastSemi) > 6)) started = false;
-                    const x = xOf(p.t + tOff), y = yOf(semi);
-                    if (!started) { ctx.moveTo(x, y); started = true; }
-                    else ctx.lineTo(x, y);
+                    if (run && (p.t - lastT > 0.3 || Math.abs(semi - lastSemi) > 6)) run = null;
+                    if (!run) { run = { t: [], st: [] }; runs.push(run); }
+                    run.t.push(p.t);
+                    run.st.push(semi);
                     lastT = p.t;
                     lastSemi = semi;
+                }
+                for (const r of runs) {
+                    const st = smoothLine(r.st, PITCH_SMOOTH);
+                    for (let i = 0; i < st.length; i++) {
+                        const x = xOf(r.t[i] + tOff), y = yOf(st[i]);
+                        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                    }
                 }
                 ctx.stroke();
 
@@ -5723,8 +5739,7 @@
                           opts: { yMax: 'auto', yMin: 'auto', decimals: 1, unit: '', floor: 0, good: 'band', band: rateBand, emptyLines: shortRate ? ['長い文章の記録がありません', '短い文の速さは参考値なので、', 'ここには出していません'] : null } },
                         { id: 'histPitchCanvas', title: '声の高さの変化', self: '読んでいるときの声の高さの幅です。大きいほど、抑揚のある読み方です。', research: 'F0 の変動幅（10〜90パーセンタイル、半音）です。',
                           series: [{ label: '声の高さの変化', colorVar: '--chart-pitch', field: 'semitoneRange', filter: ex('reading') }], opts: { yMax: 'auto', decimals: 1, unit: '半音', good: 'up' } },
-                        { id: 'histTailCanvas', title: '語尾の強さ', self: '文の終わりで声が小さくなる度合いです。0に近いほど、最後まで声を保てています。', research: '発話区間ごとの、後半30%と前半30%の平均レベルの差（dB）です。',
-                          series: [{ label: '語尾の強さ', colorVar: '--warn', field: 'tailDeltaDb', filter: ex('reading') }], opts: { yMax: 'auto', yMin: 'auto', decimals: 1, unit: 'dB', good: 'up' } },
+                        // 「語尾の強さ」のグラフは、2026-12-09 にやめた (記録と CSV の値は残す)
                         { id: 'histPitchHzCanvas', title: 'ふだんの声の高さ', self: 'その回の、声の高さの真ん中の値です（高い・低いに、よしあしはありません）。', research: 'その回の F0 の中央値（Hz）です（よしあしの向きはありません）。',
                           series: [{ label: '声の高さ', colorVar: '--info', field: 'medianHz', filter: ex('reading') }], opts: { yMax: 'auto', yMin: 'auto', unit: 'Hz', floor: 0 } }] },
                     { ex: 'speech', charts: [
@@ -6625,7 +6640,10 @@
                     // 2026-12-06 (3つめ) から: マイクの感度 (high = 高め / normal = ふつう。声の高さを探す境目がちがう)。録音しない練習は null
                     micSense: take.noAudio || take.mode === 'breath' ? null : (take.micSense || null),
                     // 2026-12-06 (6つめ) から: 1文ずつ送って読んだときに、話す速さで、文と文の間をこの秒数までとして数えた (それ以外は null)
-                    pauseCapSec: rate && rate.pauseCap ? rate.pauseCap : null
+                    pauseCapSec: rate && rate.pauseCap ? rate.pauseCap : null,
+                    // 2026-12-09 から: 滑舌トレーニングシートの「自己評価チェック」(DrillsConfig.SELF_CHECK の順に true / false)。
+                    // 五十音・滑舌フレーズで、しるしを1つでも付けたり外したりしたときだけ。それ以外は null
+                    selfCheck: take.mode === 'articulation' && Array.isArray(take.selfCheck) ? take.selfCheck.map(Boolean) : null
                 };
             }
 
@@ -7037,7 +7055,7 @@
                         const j = judgeRate(rate.speaking, rate.exact);
                         m.verdict = j.verdict;
                         m.word = j.word;
-                        m.sub = rate.exact ? '文章の長さから、正確に測りました' : '自由に話したときの速さは、おおよその目安です';
+                        m.sub = rate.exact ? '' : '自由に話したときの速さは、おおよその目安です'; // 文章を読んだときの説明の文は、2026-12-09 にやめた
                         if (prev != null) {
                             const ch = rate.speaking / prev - 1;
                             // 目安の速さは誤差が大きいので、1割以上変わったときだけ「変わった」と伝える
@@ -7068,7 +7086,7 @@
                     const m = {
                         key: 'pitch', label: metricLabel('pitch'), verdict,
                         word: { good: '抑揚があります', fair: 'もう少し高低をつけましょう', poor: '平らな話し方になっています' }[verdict],
-                        sub: '声の高さが上下に動くほど、伝わりやすくなります',
+                        sub: '', // 説明の文は、2026-12-09 にやめた (前回とくらべた文は、下で入れる)
                         detail: `${range}半音（声の高さの中心は ${pitchStats.medianHz.toFixed(0)}Hz）`,
                         tip: '大事なことばを少し高く言うと、抑揚がついて伝わりやすくなります。'
                     };
@@ -7226,6 +7244,40 @@
             }
 
             // keepPlayer: 同じ結果を書き直すだけのとき (モードや点数の設定を変えたとき) は、再生中の録音をそのままにする
+            // ---------- 自己評価チェック (滑舌トレーニングシート。2026-12-09 から) ----------
+            // 五十音・滑舌フレーズの結果に出す。しるしは、その練習の記録 (selfCheck) に残す (記録に残した練習のときだけ出す)
+            const selfCheckShown = (take) => !!take && take.mode === 'articulation' && !take.noAudio
+                && !!take.analysis && !!take.analysis.saved;
+            (function buildSelfCheck() {
+                const list = $('self-check-list');
+                DrillsConfig.SELF_CHECK.forEach((c, i) => {
+                    const lab = document.createElement('label');
+                    lab.className = 'self-check-item';
+                    const box = document.createElement('input');
+                    box.type = 'checkbox';
+                    box.dataset.i = String(i);
+                    const span = document.createElement('span');
+                    span.textContent = c.text;
+                    lab.append(box, span);
+                    list.appendChild(lab);
+                });
+                list.addEventListener('change', (e) => {
+                    const box = e.target;
+                    const take = currentTake;
+                    if (!box || box.type !== 'checkbox' || !selfCheckShown(take)) return;
+                    if (!Array.isArray(take.selfCheck)) take.selfCheck = DrillsConfig.SELF_CHECK.map(() => false);
+                    take.selfCheck[Number(box.dataset.i)] = box.checked;
+                    practiceHistory.upsert(take.id, buildHistoryRecord(take));
+                });
+            })();
+            function renderSelfCheck(take) {
+                const show = selfCheckShown(take);
+                $('self-check').hidden = !show;
+                if (!show) return;
+                const v = Array.isArray(take.selfCheck) ? take.selfCheck : [];
+                $('self-check-list').querySelectorAll('input[type="checkbox"]').forEach((b, i) => { b.checked = !!v[i]; });
+            }
+
             function renderAnalysis(take, { keepPlayer = false } = {}) {
                 const an = take.analysis;
                 const { result, pitchStats, sp, vowel, rate, faceAvg, quality } = an;
@@ -7279,6 +7331,7 @@
                 const reasons = $('quality-reasons');
                 reasons.hidden = !quality.reasons.length || !!take.noAudio;
                 reasons.innerHTML = quality.reasons.map(r => `<li>${escapeHtml(r)}</li>`).join('');
+                renderSelfCheck(take);
 
                 // ---- 今日のひとこと ----
                 // 「お知らせ」だけを出す (「今日のひとこと」は出さない)
@@ -7376,7 +7429,7 @@
                     } else {
                         // 録音しない練習 (ストレッチ・呼吸) では、グラフを出さない。
                         // 文章読みと滑舌フレーズは、いつどの母音を言ったかが分からないので、母音の響きの地図を出さない (2026-12-06 から)
-                        c.hidden = !!take.noAudio || !modes.includes(take.mode) || (noPhraseEnd(take) && !!c.querySelector('#tailCanvas'))
+                        c.hidden = !!take.noAudio || !modes.includes(take.mode)
                             || (noVowelMap(take) && !!c.querySelector('#vowelCanvas'));
                     }
                 });
@@ -7422,19 +7475,8 @@
                     setSum('sum-speech', 'speechCanvas', research
                         ? `発話時間は ${sp.speechSec.toFixed(1)}秒（全体の ${(sp.speechRatio * 100).toFixed(0)}%）、ポーズは ${n}回${n ? `（平均 ${avgP.toFixed(1)}秒）` : ''}です。`
                         : `全体の ${(sp.speechRatio * 100).toFixed(0)}% の時間、声を出していました。間は ${n}回${n ? `（平均 ${avgP.toFixed(1)}秒）` : ''}です。`);
-                    const d = sp.tailDeltaDb;
-                    let tailText = '0.6秒より長い文がなかったので、語尾の強さは出していません。';
-                    if (d != null) {
-                        tailText = research ? `文の後半の平均レベルは、前半にくらべて ${signedFixed(d, 1)} dB です。`
-                            : Math.abs(d) < 1 ? '文の終わりまで、声の大きさをほぼ保てています。'
-                                : d < 0 ? `文の終わりの声は、はじめより平均 ${Math.abs(d).toFixed(1)}dB 小さくなっています。`
-                                    : `文の終わりの声は、はじめより平均 ${d.toFixed(1)}dB 大きくなっています。`;
-                        if (take.shortPassage) tailText += '（文が短いため参考値）';
-                    }
-                    setSum('sum-tail', 'tailCanvas', tailText);
                 } else {
                     setSum('sum-speech', 'speechCanvas', '声を見つけられませんでした。');
-                    setSum('sum-tail', 'tailCanvas', '声を見つけられませんでした。');
                 }
                 setSum('sum-ltas', 'spectrumCanvas', !result.centroid ? '声を見つけられませんでした。'
                     : research ? `スペクトル重心は ${result.centroid.toFixed(0)} Hz です。`
@@ -7755,6 +7797,155 @@
                 }
             }
 
+            // ---------- 音の出口 (2026-12-09 から) ----------
+            // iPhone・iPad の Safari は、マイクを使うと、音を通話用の出口 (耳に当てる受話口) から出すようになり、
+            // マイクを切ったあとも、そのままのことがある。そこで、マイクを切ったら「再生用」(スピーカー) にもどし、
+            // マイクをつける前に「自動」にもどす (navigator.audioSession。Safari 16.4 から。ほかのブラウザでは何もしない)
+            function setSessionType(type) {
+                const s = navigator.audioSession;
+                if (!s) return;
+                try { if (s.type !== type) s.type = type; } catch (e) { /* noop */ }
+            }
+            // 自分でつけたマイクがついたまま録音を聞くと、iPhone では受話口から鳴るので、聞くときはマイクを切る (iPhone・iPad の Safari だけ)
+            function releaseMicForPlayback() {
+                if (!navigator.audioSession || EnvCheck.platform() !== 'ios') return;
+                if (!micIsOn() || activeTake || takeStarting || demo.isRecording || micCheckResolve) return;
+                micWanted = false;
+                releaseMic();
+                toast('録音を聞くので、マイクを切りました');
+            }
+            audioEl.addEventListener('play', releaseMicForPlayback);
+            $('pair-audio').addEventListener('play', releaseMicForPlayback);
+
+            // パソコンの Chrome・Edge などでは、録音を聞く出口 (スピーカー・イヤホンなど) を選べる (setSinkId)。
+            // 出口が2つ以上あるときだけ、再生の横に出す。選んだ出口は、設定に残す (その機器がないときは、いつもの出口)
+            const canPickOutput = typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype
+                && !!(navigator.mediaDevices && navigator.mediaDevices.enumerateDevices);
+            async function applyAudioOut(id) {
+                for (const el of [audioEl, $('pair-audio')]) {
+                    if ((el.sinkId || '') !== id) await el.setSinkId(id);
+                }
+            }
+            async function refreshOutputPicker() {
+                const box = $('out-pick'), sel = $('audio-out');
+                if (!canPickOutput) { box.hidden = true; return; }
+                let outs = [];
+                try {
+                    // 「既定」(default) と Windows の「通信」(communications) は、ほかの出口と重なるので、「いつもの出口」1つにまとめる
+                    outs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audiooutput'
+                        && d.deviceId && d.label && d.deviceId !== 'default' && d.deviceId !== 'communications');
+                } catch (e) { outs = []; }
+                const want = outs.some(d => d.deviceId === settings.audioOut) ? settings.audioOut : '';
+                if (outs.length < 2) {
+                    box.hidden = true;
+                    try { await applyAudioOut(''); } catch (e) { /* noop */ }
+                    return;
+                }
+                sel.replaceChildren();
+                const def = document.createElement('option');
+                def.value = '';
+                def.textContent = 'いつもの出口（パソコンの設定）';
+                sel.appendChild(def);
+                for (const d of outs) {
+                    const o = document.createElement('option');
+                    o.value = d.deviceId;
+                    o.textContent = d.label;
+                    sel.appendChild(o);
+                }
+                sel.value = want;
+                box.hidden = false;
+                try { await applyAudioOut(want); } catch (e) {
+                    sel.value = '';
+                    try { await applyAudioOut(''); } catch (e2) { /* noop */ }
+                }
+            }
+            $('audio-out').addEventListener('change', async (e) => {
+                const sel = e.target, id = sel.value;
+                try {
+                    await applyAudioOut(id);
+                    settings.audioOut = id;
+                    saveSettings();
+                } catch (err) {
+                    toast('その出口には切りかえられませんでした');
+                    sel.value = Array.from(sel.options).some(o => o.value === settings.audioOut) ? settings.audioOut : '';
+                    try { await applyAudioOut(sel.value); } catch (e2) { /* noop */ }
+                }
+            });
+            if (canPickOutput && navigator.mediaDevices.addEventListener) {
+                navigator.mediaDevices.addEventListener('devicechange', () => {
+                    if (!viewsById.analysis.hidden) refreshOutputPicker();
+                });
+            }
+
+            // ---------- 結果を画像にする (2026-12-09 から) ----------
+            // 「結果を画像で保存」は、結果のまとめ (くわしい結果より上。母音ごとの結果・2回の比較もふくむ)。
+            // 「くわしい結果を画像で保存」は、グラフと、すべての数値。
+            // 画像には、ボタンや再生の部品は入れず、いちばん上にアプリの名前と、録った日時を入れる。
+            // 作った画像を見せてから、保存する (スマホでは、共有の画面から写真に保存できる)
+            const SHOT_HIDE = 'button, audio, .seg, .out-pick, .chart-hint, .rest-reminder, .panel-actions, .details-end';
+            let shotBlob = null, shotName = '', shotUrl = null, shotRun = 0;
+            const shotOnPhone = () => ['ios', 'android'].includes(EnvCheck.platform());
+            function shotBackground() {
+                for (const el of [document.body, document.documentElement]) {
+                    const bg = getComputedStyle(el).backgroundColor;
+                    if (bg && bg !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(bg)) return bg;
+                }
+                return '#ffffff';
+            }
+            async function makeShot(kind) {
+                if (!currentTake || viewsById.analysis.hidden) return;
+                const run = ++shotRun;
+                const details = kind === 'details';
+                const target = details ? $('result-details') : $('analysis-results');
+                shotBlob = null;
+                if (shotUrl) { URL.revokeObjectURL(shotUrl); shotUrl = null; }
+                $('shot-title').textContent = details ? 'くわしい結果の画像' : '結果の画像';
+                $('shot-status').textContent = '画像を作っています…';
+                $('shot-preview').hidden = true;
+                $('shot-img').removeAttribute('src');
+                $('shot-hint').hidden = true;
+                $('btn-shot-save').disabled = true;
+                openSheet($('shot-sheet'));
+                const d = new Date(currentTake.recordedAt || Date.now());
+                const when = `${d.getFullYear()}/${pad2(d.getMonth() + 1)}/${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+                const en = !!(window.I18n && window.I18n.lang === 'en');
+                const header = ['FaceVoice Studio', when];
+                if (details) {
+                    const title = $('result-title').textContent.trim();
+                    header.push(en ? `${title} (${window.I18n.t('くわしい結果')})` : `${title}（くわしい結果）`);
+                }
+                try {
+                    const blob = await ResultShot.capture(target, {
+                        hide: SHOT_HIDE + (details ? '' : ', #result-details'),
+                        header,
+                        background: shotBackground(),
+                        pad: 16
+                    });
+                    if (run !== shotRun || openedSheet !== $('shot-sheet')) return; // 作っている間に閉じた・作り直した
+                    shotBlob = blob;
+                    shotName = ResultShot.fileName(details ? 'details' : 'result', d);
+                    shotUrl = URL.createObjectURL(blob);
+                    $('shot-img').src = shotUrl;
+                    $('shot-img').alt = details ? 'くわしい結果の画像' : '結果の画像';
+                    $('shot-preview').hidden = false;
+                    $('shot-status').textContent = 'この画像を保存します。';
+                    $('shot-hint').hidden = !shotOnPhone();
+                    $('btn-shot-save').disabled = false;
+                } catch (e) {
+                    console.warn('結果の画像', e);
+                    if (run !== shotRun) return;
+                    $('shot-status').textContent = '画像を作れませんでした。インターネットにつながっているかを確かめて、もう一度おためしください。';
+                }
+            }
+            $('btn-shot-summary').addEventListener('click', () => makeShot('summary'));
+            $('btn-shot-details').addEventListener('click', () => makeShot('details'));
+            $('btn-shot-save').addEventListener('click', async () => {
+                if (!shotBlob) return;
+                const r = await ResultShot.save(shotBlob, shotName, { share: shotOnPhone() });
+                if (r === 'downloaded') toast(`画像を保存しました（${shotName}）`);
+                else if (r === 'shared') closeSheets();
+            });
+
             function setupPlayer(take) {
                 playSource = 'current';
                 audioEl.pause();
@@ -7766,6 +7957,7 @@
                 if (url) audioEl.src = url; else audioEl.removeAttribute('src');
                 $('play-source').hidden = !prevTake;
                 document.querySelectorAll('#play-source button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.src === 'current')));
+                refreshOutputPicker();
             }
 
             document.querySelectorAll('#play-source button').forEach(b => b.addEventListener('click', () => {
@@ -7831,7 +8023,6 @@
                 }
                 if (chartVisible('spectrumCanvas')) drawLTAS($('spectrumCanvas'), r);
                 if (chartVisible('vowelCanvas')) drawVowelSpace($('vowelCanvas'), an);
-                if (chartVisible('tailCanvas')) drawTailChart($('tailCanvas'), r);
                 drawTimelines();
             }
 
@@ -8569,6 +8760,7 @@
                 voiceHist.length = 0;
                 voiceState.active = false;
                 renderDevices();
+                setSessionType('playback'); // iPhone: 録音を聞くときに、受話口ではなくスピーカーから鳴るようにする
             }
             // 録音が終わったときなど: 自分で「マイク」をつけたのでなければ、マイクを切る
             function maybeReleaseMic() {

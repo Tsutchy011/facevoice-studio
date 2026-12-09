@@ -750,7 +750,6 @@ window.I18N_EN = {
 "同じ文の前回と、同じくらいの速さです（参考値）": "About the same pace as last time with this text (reference value)",
 "同じ文の前回より、速くなりました（参考値）": "Faster than last time with this text (reference value)",
 "同じ文の前回より、ゆっくりになりました（参考値）": "Slower than last time with this text (reference value)",
-"文章の長さから、正確に測りました": "Measured exactly from the length of the text",
 "自由に話したときの速さは、おおよその目安です": "The pace for free talk is a rough estimate",
 "少し速めです。文の切れ目で、ひと呼吸おいてみましょう。": "A little fast. Try pausing for a breath between sentences.",
 "落ち着いた速さです。もう少しテンポを上げても、聞きやすいでしょう。": "A calm pace. You could speed up a little and still be easy to follow.",
@@ -760,7 +759,6 @@ window.I18N_EN = {
 "抑揚があります": "Good intonation",
 "もう少し高低をつけましょう": "Add a bit more rise and fall",
 "平らな話し方になっています": "Your speech sounds flat",
-"声の高さが上下に動くほど、伝わりやすくなります": "The more your pitch moves up and down, the easier you are to understand",
 "大事なことばを少し高く言うと、抑揚がついて伝わりやすくなります。": "Say important words a little higher. This adds intonation and makes you easier to understand.",
 "最後まで声が届いています": "Your voice carries to the end",
 "語尾が少し弱くなっています": "Sentence endings get a little weak",
@@ -1234,7 +1232,37 @@ window.I18N_EN = {
 "低い音": "Low",
 "高い音": "High",
 "スペクトル包絡": "Spectral envelope",
-"声を出すと出ます": "Make a sound"
+"声を出すと出ます": "Make a sound",
+"結果を画像で保存": "Save results as an image",
+"くわしい結果を画像で保存": "Save details as an image",
+"結果の画像": "Results image",
+"くわしい結果の画像": "Details image",
+"くわしい結果": "details",
+"画像を作っています…": "Making the image…",
+"この画像を保存します。": "This image will be saved.",
+"画像を長押しして、写真に保存することもできます。": "You can also press and hold the image to save it to Photos.",
+"保存する": "Save",
+"画像を作れませんでした。インターネットにつながっているかを確かめて、もう一度おためしください。": "Could not make the image. Check your internet connection and try again.",
+"音の出口": "Sound output",
+"いつもの出口（パソコンの設定）": "System default",
+"その出口には切りかえられませんでした": "Could not switch to that output",
+"録音を聞くので、マイクを切りました": "Turned off the mic to play the recording",
+"滑舌トレーニングシート": "Articulation training sheet",
+"そのほか（シートにはない文）": "Other (not on the sheet)",
+"滑舌シート": "Training sheet",
+"滑舌チャレンジ（5つ）": "Articulation challenge (5)",
+"破裂音・濁音を鍛える（5つ）": "Plosive & voiced sounds (5)",
+"ラ行・巻き舌を明瞭に（4つ）": "Clear R-sounds (4)",
+"サ行・シャ行をクリアに（4つ）": "Clear S & SH sounds (4)",
+"長文・チャレンジ系（5つ）": "Long challenges (5)",
+"自己評価チェック": "Self-check",
+"滑舌トレーニングシートのチェックです。できたものに、しるしを付けましょう。": "From the articulation training sheet. Tick the ones you managed.",
+"声がしっかり前に出ていた": "My voice carried forward clearly",
+"語尾まではっきり言えていた": "I said the ends of phrases clearly",
+"苦手な音がわかった（例：ラ行、サ行 など）": "I found the sounds I find hard (e.g., the R or S sounds)",
+"滑舌シートの行を、ひと音ずつ発声します（テンポガイドは音を出さず文字が光ります）。シートのとおり、すべて「口の形」「声の抜け」を意識して、口の形をはっきり切り替えます。拗音の行は、リズムよく、舌の動きも意識します。速さより、はっきり言うことを大事にします。": "Say each row of the articulation sheet one sound at a time. (The tempo guide is silent; the letters light up.) As the sheet says, keep your mouth shape and a clear, open voice in mind, and switch mouth shapes clearly. For the contracted-sound rows (sha, chu, nyo…), keep a steady rhythm and mind your tongue. Clarity matters more than speed.",
+"区分「定番・評価用」の「評価①〜⑤」は、ボイストレーニングのレッスンの前後に録音する文です。このうち④と⑤は、NTT-AT の音素バランス文から選んだ文です。滑舌フレーズの早口ことばは、レッスンで使う「滑舌トレーニングシート」のもので、昔から伝わる早口ことばなどです。": "“Evaluation ①–⑤” in the “Classics & evaluation” category are sentences recorded before and after voice-training lessons. Of these, ④ and ⑤ are taken from the NTT-AT phoneme-balanced sentences. The tongue twisters in articulation phrases come from the “articulation training sheet” used in the lessons; most are traditional Japanese tongue twisters.",
+"練習の内容と、姿勢・呼吸の説明の一部は、上智大学 荒井研究室の話し方レッスン（講師：アナウンサーの鹿島田千帆さん）をもとにしています。": "Some of the practice content and parts of the posture and breathing explanations are based on the speaking lessons of the Arai Lab, Sophia University (instructor: announcer Chiho Kashimada)."
 },
 "patterns": [
 [
@@ -2332,6 +2360,10 @@ window.I18N_EN = {
 [
 "次は「{1}」を録音します。準備ができたら「2回目をはじめる」を押してください。",
 "Next, take 2: {1}. When you're ready, press “Start take 2”."
+],
+[
+"画像を保存しました（{1}）",
+"Saved the image ({1})"
 ]
 ],
 "html": [

@@ -71,8 +71,15 @@ window.ResearchExport = (function () {
         'mic_sensitivity',
         // 2026-12-06 (6つめ) から: まとめて読む練習を1文ずつ送って読んだとき、mora_per_min (間を含む話す速さ) で、
         // 文と文の間をこの秒数までとして数えた (ボタンで送る時間を数えないため)。空 = 間をそのまま数えた
-        'pause_cap_sec'
+        'pause_cap_sec',
+        // 2026-12-09 から: 滑舌トレーニングシートの「自己評価チェック」(五十音・滑舌フレーズの結果で、本人が付けるしるし)。
+        // 1 = しるしあり、0 = なし。空 = しるしを1つも付けたり外したりしなかった (答えていない) か、ほかの練習
+        //  self_voice_forward: 声がしっかり前に出ていた / self_clear_endings: 語尾まではっきり言えていた /
+        //  self_weak_sounds: 苦手な音がわかった（例：ラ行、サ行 など）
+        'self_voice_forward', 'self_clear_endings', 'self_weak_sounds'
     ];
+
+    const selfCheckCell = (r, i) => (Array.isArray(r.selfCheck) && i < r.selfCheck.length ? (r.selfCheck[i] ? 1 : 0) : '');
 
     function recordToRow(r) {
         const vm = r.vowelMedians || {};
@@ -172,7 +179,10 @@ window.ResearchExport = (function () {
             mouth_cal_h_rest: round(mc.hRest, 1), mouth_cal_h_max: round(mc.hMax, 1), mouth_cal_h_min: round(mc.hMin, 1),
             face_turned_pct: round(r.faceTurnedPct, 1),
             mic_sensitivity: r.micSense || '',
-            pause_cap_sec: round(r.pauseCapSec, 2)
+            pause_cap_sec: round(r.pauseCapSec, 2),
+            self_voice_forward: selfCheckCell(r, 0),
+            self_clear_endings: selfCheckCell(r, 1),
+            self_weak_sounds: selfCheckCell(r, 2)
         };
         return SUMMARY_COLUMNS.map(col => csvEscape(map[col])).join(',');
     }

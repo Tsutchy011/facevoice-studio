@@ -3203,3 +3203,53 @@ html.lang-en .artic-char { flex-direction: column; gap: 2px; }
   .stage-card.voice-side.mouth-on .voice-panel { flex-basis: clamp(180px, 24%, 250px); }
   .stage-card.focus-novoice.mouth-on .mouth-mini { margin: auto 0; }
 }
+
+/* ---- 結果を画像にする・音の出口 (2026-12-09 から) ---- */
+.summary-actions .shot-btn,
+.details-end .shot-btn { width: 100%; justify-content: center; }
+.shot-btn svg { width: 18px; height: 18px; flex: none; }
+.details-end { display: flex; flex-direction: column; gap: 8px; }
+/* 画像のいちばん上 (アプリの名前と日時)。画像の中だけに出る */
+.shot-header { padding: 0 2px 4px; color: var(--text-2); font-size: 0.875rem; line-height: 1.5; }
+.shot-header-main { color: var(--text); font-size: 1.0625rem; font-weight: 700; }
+/* 作った画像の見本。長い画像は、この中でスクロールする */
+.shot-preview {
+  margin: 8px 0 4px;
+  max-height: 52vh;
+  max-height: 52dvh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  background: var(--surface-2);
+}
+.shot-preview img { display: block; width: 100%; height: auto; -webkit-touch-callout: default; }
+/* 録音を聞く出口 (パソコンで、出口が2つ以上あるとき) */
+.out-pick { display: flex; align-items: center; gap: 8px; flex: 0 1 360px; min-width: 0; font-size: 0.875rem; color: var(--text-2); }
+.out-pick-label { flex: none; font-weight: 600; }
+.out-pick .select { width: auto; flex: 1; min-width: 0; min-height: 40px; padding: 6px 8px; font-size: 0.9375rem; }
+
+/* ---- 自己評価チェック (滑舌トレーニングシート。2026-12-09 から) ---- */
+.self-check {
+  margin: 14px 0 0;
+  padding: 12px 14px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  background: var(--surface-2);
+  min-width: 0;
+}
+.self-check-title { padding: 0 4px; font-weight: 700; font-size: 0.9375rem; color: var(--text); }
+.self-check-desc { margin: 0 0 4px; font-size: 0.875rem; color: var(--text-2); line-height: 1.6; }
+.self-check-list { display: flex; flex-direction: column; }
+.self-check-item {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 44px; padding: 4px 2px;
+  font-size: 1rem; color: var(--text); line-height: 1.5; cursor: pointer;
+}
+.self-check-item + .self-check-item { border-top: 1px solid var(--border); }
+.self-check-item input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--accent, #0f766e); cursor: pointer; }
+
+/* ---- 著作権・レッスンの出典 (2026-12-09 から) ---- */
+.about-credit { margin: 4px 0 10px; padding: 12px 14px; border-radius: var(--radius-s); background: var(--surface-2); }
+.about-copy { margin: 0 0 6px; font-size: 0.9375rem; font-weight: 700; color: var(--text); }
+.about-lesson { margin: 0; font-size: 0.9375rem; line-height: 1.7; color: var(--text-2); }
+.welcome-copy { margin: 4px 0 0; text-align: center; font-size: 0.8125rem; color: var(--muted); }
