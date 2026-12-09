@@ -10,7 +10,7 @@
  *     (漢字をふくむ文は js/RomajiData.js、かなだけの文字はこのファイルの kanaToRomaji)。
  * - アプリの動き・記録・CSV は変えない (CSV の列名はもともと英語。記録の中の日本語はそのまま)。
  *
- * window.I18n = { lang, t(text), setLang(lang), kanaToRomaji(kana) }
+ * window.I18n = { lang, t(text), setLang(lang), kanaToRomaji(kana), beforeLeave }  (beforeLeave: ページ側が入れる。切りかえの前に呼ぶ)
  */
 (function () {
     'use strict';
@@ -72,14 +72,24 @@
         return out.replace(/\s+([,.?!])/g, '$1').replace(/\s{2,}/g, ' ').trim();
     }
 
-    const api = { lang, t: (s) => s, setLang, kanaToRomaji };
+    const api = { lang, t: (s) => s, setLang, kanaToRomaji, beforeLeave: null };
     window.I18n = api;
 
+    // 言語を切りかえる: ページを読み込み直す。履歴は増やさない (「戻る」で、前の言語のページにもどらない)。
+    // 2026-12-09 から: 読み込み直す前に、ページ側 (api.beforeLeave) で、カメラとマイクを手放してもらう。iPhone の Safari では、
+    // 前のページがつかんだまま読み込み直すと、新しいページでカメラやマイクが見つからないことがあった
+    let switching = false;
     function setLang(l) {
+        if (switching) return;
+        switching = true;
         try { localStorage.setItem(KEY, l); } catch (e) { /* noop */ }
         const u = new URL(location.href);
         u.searchParams.set('lang', l);
-        location.href = u.toString();
+        const go = () => location.replace(u.toString());
+        let wait = null;
+        try { wait = typeof api.beforeLeave === 'function' ? api.beforeLeave() : null; } catch (e) { wait = null; }
+        if (wait && typeof wait.then === 'function') Promise.race([wait, new Promise((r) => setTimeout(r, 1500))]).then(go, go);
+        else go();
     }
 
     // 言語の切りかえボタン (設定の「言語 / Language」と、はじめての案内の右上)。どちらの言語でも動かす

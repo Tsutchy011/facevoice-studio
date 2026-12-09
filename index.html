@@ -55,7 +55,7 @@
     <!-- Local Logic (Loaded as Globals) -->
     <script src="js/I18nEn.js?v=7"></script>
     <script src="js/RomajiData.js?v=2"></script>
-    <script src="js/I18n.js?v=1"></script>
+    <script src="js/I18n.js?v=2"></script>
     <script src="js/PhraseWrap.js?v=2"></script>
     <script src="js/DataRecorder.js?v=2"></script>
     <script src="js/MediaRecorder.js?v=4"></script>
@@ -2555,7 +2555,18 @@
 
             async function ensureMic() {
                 setSessionType('auto'); // iPhone: 「再生用」にしていたら、マイクを使えるように「自動」にもどす
-                await demo._ensureAudioContext();
+                try {
+                    await demo._ensureAudioContext();
+                } catch (e) {
+                    // Safari (iPhone): ページを読み込み直した直後 (言語の切りかえのあとなど) は、マイクが見つからない・使えないことがある。
+                    // 音の種類を確実に「自動」にもどして、少し待ってから1回だけやり直す (2026-12-09 から)
+                    const name = e && e.name;
+                    if (!navigator.audioSession || !['NotFoundError', 'NotReadableError', 'AbortError', 'InvalidStateError'].includes(name)) throw e;
+                    console.warn('マイクをやり直します', name);
+                    resetSession();
+                    await new Promise((r) => setTimeout(r, 500));
+                    await demo._ensureAudioContext();
+                }
                 const an = demo.audioAnalyzer;
                 if (!an.source) throw new Error('マイクを初期化できませんでした');
                 // マイクを取り直したとき (機器の抜き差し・通話のあとなど) は、録音器もつなぎ直す
@@ -7806,6 +7817,16 @@
                 if (!s) return;
                 try { if (s.type !== type) s.type = type; } catch (e) { /* noop */ }
             }
+            // 音の種類を、確実に「自動」にもどす (2026-12-09 から)。iPhone の Safari では、前のページ (言語を切りかえる前など) が
+            // 「再生用」にしたまま次のページを開くと、次のページで「自動」と読めても中は「再生用」のままで、マイクが見つからないことがある。
+            // そこで、いったん「録音と再生」にしてから「自動」にもどす
+            function resetSession() {
+                const s = navigator.audioSession;
+                if (!s) return;
+                try { s.type = 'play-and-record'; } catch (e) { /* noop */ }
+                try { s.type = 'auto'; } catch (e) { /* noop */ }
+            }
+            let leaving = false;   // ページを離れる途中 (言語の切りかえなど)。このあとは、切ったあとに「再生用」にしない
             // 自分でつけたマイクがついたまま録音を聞くと、iPhone では受話口から鳴るので、聞くときはマイクを切る (iPhone・iPad の Safari だけ)
             function releaseMicForPlayback() {
                 if (!navigator.audioSession || EnvCheck.platform() !== 'ios') return;
@@ -8760,7 +8781,7 @@
                 voiceHist.length = 0;
                 voiceState.active = false;
                 renderDevices();
-                setSessionType('playback'); // iPhone: 録音を聞くときに、受話口ではなくスピーカーから鳴るようにする
+                if (!leaving) setSessionType('playback'); // iPhone: 録音を聞くときに、受話口ではなくスピーカーから鳴るようにする
             }
             // 録音が終わったときなど: 自分で「マイク」をつけたのでなければ、マイクを切る
             function maybeReleaseMic() {
@@ -8820,7 +8841,7 @@
             // ほかの画面に切りかえたとき: カメラとマイクを切る (練習の途中なら、その練習を止める)
             let autoOffRunning = false;
             async function autoOffDevices() {
-                if (devAutoOff || autoOffRunning) return;
+                if (leaving || devAutoOff || autoOffRunning) return;
                 autoOffRunning = true;
                 try {
                     const camOn = cameraState === 'on' || cameraState === 'starting';
@@ -8884,6 +8905,33 @@
                 else autoResumeDevices();
             });
             $('btn-autooff-resume').addEventListener('click', autoResumeDevices);
+
+            // ---------- ページを離れるとき (2026-12-09 から) ----------
+            // 言語の切りかえ (ページを読み込み直す) や、ほかのページへの移動のときは、カメラとマイクをすぐに手放し、音の種類を「自動」に
+            // もどしてから離れる。iPhone の Safari では、前のページがカメラ・マイクをつかんだまま、または音を「再生用」にしたままだと、
+            // 次のページで、カメラやマイクが見つからない (使えない) ことがあった
+            function releaseForLeave() {
+                leaving = true;
+                clearTimeout(blurOffTimer);
+                try { releaseCamera(); } catch (e) { /* noop */ }
+                try { if (pcm) { pcm.dispose(); pcm = null; } } catch (e) { /* noop */ }
+                const an = demo.audioAnalyzer;
+                try { if (an && an.source) { an.source.disconnect(); an.source = null; } } catch (e) { /* noop */ }
+                try {
+                    const st = demo.mediaRecorder && demo.mediaRecorder.audioStream;
+                    if (st) st.getTracks().forEach(t => t.stop());
+                    if (demo.mediaRecorder) demo.mediaRecorder.audioStream = null;
+                    demo.audioStream = null;
+                } catch (e) { /* noop */ }
+                try { if (an && an.ctx && an.ctx.state !== 'closed') an.ctx.close().catch(() => { /* noop */ }); } catch (e) { /* noop */ }
+                try { audioEl.pause(); $('pair-audio').pause(); } catch (e) { /* noop */ }
+                resetSession();
+            }
+            // ページを閉じる・ほかのページへ移るとき。「戻る」でそのまま表示しなおせるようにページを残すとき (persisted) は、
+            // これまでどおり、見えなくなったときの自動オフ (もどったら、つけ直す) にまかせる
+            window.addEventListener('pagehide', (e) => { if (!e.persisted) releaseForLeave(); });
+            // 言語の切りかえ (js/I18n.js) は、ここでカメラとマイクを手放して、少し待ってから、ページを読み込み直す
+            if (window.I18n) window.I18n.beforeLeave = () => { releaseForLeave(); return new Promise((r) => setTimeout(r, 300)); };
 
             // ============================================================
             //  カメラの映像 + いまの口の形
@@ -9442,7 +9490,10 @@
             let cameraAttempt = 0;
             let cameraWaitTimer = null;
 
-            async function beginCamera() {
+            // retryOnce: ページを開いた直後の自動の起動 (2026-12-09 から)。言語の切りかえのあとなどは、前のページがまだカメラを
+            // 手放していないことがあるので、許可の問題でなければ、1回だけ少し待ってやり直す
+            const CAMERA_NO_RETRY = ['NotAllowedError', 'PermissionDeniedError', 'SecurityError', 'NotSupportedError', 'TimeoutError', 'TypeError'];
+            async function beginCamera({ retryOnce = false } = {}) {
                 if (cameraState === 'starting' || cameraState === 'on') return;
                 const attempt = ++cameraAttempt;
                 const stale = () => attempt !== cameraAttempt;
@@ -9461,7 +9512,15 @@
                 modelReady.catch(() => { /* 下で受け取る */ });
                 try {
                     // カメラは開けたのに映像が届かないときは、15秒で打ち切る
-                    await camera.start({ metadataTimeoutMs: 15000 });
+                    try {
+                        await camera.start({ metadataTimeoutMs: 15000 });
+                    } catch (e) {
+                        if (!retryOnce || stale() || !navigator.mediaDevices || CAMERA_NO_RETRY.includes(e && e.name)) throw e;
+                        console.warn('カメラをやり直します', e && e.name);
+                        await new Promise((r) => setTimeout(r, 1200));
+                        if (stale()) return;
+                        await camera.start({ metadataTimeoutMs: 15000 });
+                    }
                 } catch (e) {
                     if (stale()) return; // 待っている間に止められた。片づけは、止めた側で済んでいる
                     console.error(e);
@@ -9562,8 +9621,10 @@
             // はじめての方には、カメラの許可をたずねる前に説明する
             const firstVisit = !lsGet(WELCOME_KEY);
             document.documentElement.classList.remove('first-visit');
+            // iPhone: 前のページ (言語を切りかえる前など) が残した音の種類を、「自動」にもどしておく
+            if (EnvCheck.platform() === 'ios') resetSession();
             if (firstVisit) showWelcome();
-            else if (settings.useCamera) beginCamera();
+            else if (settings.useCamera) beginCamera({ retryOnce: true });
             else { setLoading(null); setCameraState('off'); }
         };
 
