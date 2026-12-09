@@ -53,7 +53,7 @@
     <link rel="stylesheet" href="css/app_style.css?v=24">
 
     <!-- Local Logic (Loaded as Globals) -->
-    <script src="js/I18nEn.js?v=6"></script>
+    <script src="js/I18nEn.js?v=7"></script>
     <script src="js/RomajiData.js?v=2"></script>
     <script src="js/I18n.js?v=1"></script>
     <script src="js/PhraseWrap.js?v=2"></script>
@@ -665,9 +665,9 @@
                             <button type="button" data-src="current" aria-pressed="true">今回</button>
                             <button type="button" data-src="previous" aria-pressed="false">前回</button>
                         </div>
-                        <!-- 音の出口 (パソコンで、スピーカーやイヤホンなど出口が2つ以上あるときだけ出す) -->
+                        <!-- 音の出力 (パソコンで、スピーカーやイヤホンなど出力先が2つ以上あるときだけ出す。2026-12-09 夜に「音の出口」から名前を変えた) -->
                         <label class="out-pick" id="out-pick" hidden>
-                            <span class="out-pick-label">音の出口</span>
+                            <span class="out-pick-label">音の出力</span>
                             <select id="audio-out" class="select"></select>
                         </label>
                     </div>
@@ -1290,7 +1290,7 @@
                 emotionPassageId: 'ita_e001',
                 emotionPair: 'bright',
                 evalLesson: 1,       // 評価用の5文の ⑤ (第何回の文か)
-                audioOut: '',        // 録音を聞く出口 (setSinkId の機器 ID。'' はいつもの出口。2026-12-09 から)
+                audioOut: '',        // 録音を聞く出力先 (setSinkId の機器 ID。'' はデフォルト。2026-12-09 から)
                 researchMeta: { participantId: '', sessionNo: '', phase: 'pre', memo: '' }
             }, storedSettings);
             if (storedSettings.hideRealtime && !storedSettings.liveView) settings.liveView = 'hide'; // 以前の設定を引き継ぐ
@@ -7797,7 +7797,7 @@
                 }
             }
 
-            // ---------- 音の出口 (2026-12-09 から) ----------
+            // ---------- 音の出力 (2026-12-09 から) ----------
             // iPhone・iPad の Safari は、マイクを使うと、音を通話用の出口 (耳に当てる受話口) から出すようになり、
             // マイクを切ったあとも、そのままのことがある。そこで、マイクを切ったら「再生用」(スピーカー) にもどし、
             // マイクをつける前に「自動」にもどす (navigator.audioSession。Safari 16.4 から。ほかのブラウザでは何もしない)
@@ -7831,7 +7831,7 @@
                 if (!canPickOutput) { box.hidden = true; return; }
                 let outs = [];
                 try {
-                    // 「既定」(default) と Windows の「通信」(communications) は、ほかの出口と重なるので、「いつもの出口」1つにまとめる
+                    // 「既定」(default) と Windows の「通信」(communications) は、ほかの出力先と重なるので、「デフォルト」1つにまとめる
                     outs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audiooutput'
                         && d.deviceId && d.label && d.deviceId !== 'default' && d.deviceId !== 'communications');
                 } catch (e) { outs = []; }
@@ -7844,7 +7844,7 @@
                 sel.replaceChildren();
                 const def = document.createElement('option');
                 def.value = '';
-                def.textContent = 'いつもの出口（パソコンの設定）';
+                def.textContent = 'デフォルト';
                 sel.appendChild(def);
                 for (const d of outs) {
                     const o = document.createElement('option');
@@ -7866,7 +7866,7 @@
                     settings.audioOut = id;
                     saveSettings();
                 } catch (err) {
-                    toast('その出口には切りかえられませんでした');
+                    toast('選んだ出力に切りかえられませんでした');
                     sel.value = Array.from(sel.options).some(o => o.value === settings.audioOut) ? settings.audioOut : '';
                     try { await applyAudioOut(sel.value); } catch (e2) { /* noop */ }
                 }
