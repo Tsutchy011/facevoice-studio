@@ -53,27 +53,28 @@
     <link rel="stylesheet" href="css/app_style.css?v=24">
 
     <!-- Local Logic (Loaded as Globals) -->
-    <script src="js/I18nEn.js?v=7"></script>
+    <script src="js/I18nEn.js?v=8"></script>
     <script src="js/RomajiData.js?v=2"></script>
     <script src="js/I18n.js?v=2"></script>
     <script src="js/PhraseWrap.js?v=2"></script>
     <script src="js/DataRecorder.js?v=2"></script>
     <script src="js/MediaRecorder.js?v=4"></script>
-    <script src="js/FormantLPC.js?v=1"></script>
+    <script src="js/FormantLPC.js?v=2"></script>
     <script src="js/VoiceEnvelope.js?v=1"></script>
     <script src="js/AudioAnalyzer.js?v=12"></script>
     <script src="js/PcmRecorder.js?v=3"></script>
+    <script src="js/SelfMonitor.js?v=1"></script>
     <script src="js/CameraManager.js?v=3"></script>
     <script src="js/TutorialManager.js?v=6"></script>
     <script src="js/PracticeGuide.js?v=2"></script>
     <script src="js/PracticeHistory.js?v=6"></script>
     <script src="js/SessionTrend.js?v=1"></script>
-    <script src="js/VowelCoach.js?v=10"></script>
+    <script src="js/VowelCoach.js?v=12"></script>
     <script src="js/MoraCount.js?v=5"></script>
     <script src="js/PassagesITA.js?v=2"></script>
     <script src="js/DrillsConfig.js?v=8"></script>
     <script src="js/CompareCharts.js?v=8"></script>
-    <script src="js/ResearchExport.js?v=10"></script>
+    <script src="js/ResearchExport.js?v=11"></script>
     <script src="js/EnvCheck.js?v=1"></script>
     <script src="js/ResultShot.js?v=1"></script>
     <script src="js/DemoCore.js?v=6"></script>
@@ -252,7 +253,7 @@
 
                     <!-- カメラとマイク: いつでも切ったり、つけたりできる。マイクは、録音するあいだだけ自動でつく。
                          ほかのタブやアプリに切りかえたときは、どちらも自動で切る -->
-                    <div class="device-bar" id="device-bar" role="group" aria-label="カメラとマイク">
+                    <div class="device-bar" id="device-bar" role="group" aria-label="カメラ・マイク・自分の声">
                         <button type="button" class="dev-btn" id="btn-dev-cam" aria-pressed="false">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 7l-7 5 7 5V7z"></path><rect x="1" y="5" width="15" height="14" rx="2"></rect><line class="dev-slash" x1="2" y1="2" x2="22" y2="22"></line></svg>
                             <span class="dev-name">カメラ</span><span class="dev-state" id="dev-cam-state">オフ</span>
@@ -260,6 +261,11 @@
                         <button type="button" class="dev-btn" id="btn-dev-mic" aria-pressed="false">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0"></path><line x1="12" y1="17" x2="12" y2="21"></line><line class="dev-slash" x1="2" y1="2" x2="22" y2="22"></line></svg>
                             <span class="dev-name">マイク</span><span class="dev-state" id="dev-mic-state">オフ</span>
+                        </button>
+                        <!-- 2026-12-10 から: イヤホンで自分の声を聞く。オンにする前に確認の音を鳴らし、スピーカーのとき (ハウリングする) はオンにしない -->
+                        <button type="button" class="dev-btn" id="btn-dev-ear" aria-pressed="false">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path><line class="dev-slash" x1="2" y1="2" x2="22" y2="22"></line></svg>
+                            <span class="dev-name">自分の声</span><span class="dev-state" id="dev-ear-state">オフ</span>
                         </button>
                         <span class="dev-note" id="dev-note">マイクは、録音するあいだだけ自動でつきます。ほかの画面に切りかえると、どちらも自動で切ります。</span>
                     </div>
@@ -1147,6 +1153,10 @@
                 <summary>カメラやマイクを切りたい（いつ使われる？）</summary>
                 <div class="help-body">映像の下の「カメラ」「マイク」のボタンで、いつでも切ったり、つけたりできます。マイクは、練習で録音するあいだ（と、マイクのチェックのあいだ）だけ自動でつき、終わると切れます。ほかのタブやアプリに切りかえると、カメラもマイクも自動で切り、このページにもどると、カメラをもう一度つけます。練習の途中で切りかえたときは、その練習を止めます（記録には残しません）。</div>
             </details>
+            <details id="help-ear">
+                <summary>イヤホンで自分の声を聞きたい</summary>
+                <div class="help-body">イヤホンやヘッドホンをつないでから、映像の下の「自分の声」を押してください。小さな確認の音（約1秒）が鳴り、スピーカーから音が出ていないことを確かめてから、オンになります（スピーカーのままだと、ハウリングになるため）。オンのときは、マイクがついている間（練習中など）、自分の声がイヤホンから聞こえます。Bluetooth のイヤホンでは、少し遅れて聞こえます。イヤホンを抜いたときや、大きな音が続いたときは、自動で止まります。</div>
+            </details>
             <details>
                 <summary>「声が小さい」「まわりの音」と出る</summary>
                 <div class="help-body">マイクに少し近づくか、静かな場所で練習してください。「設定」の「くわしい設定」から、マイクのチェックができます。</div>
@@ -1362,6 +1372,12 @@
             let pairSession = null;      // 2テイク連続フロー ({mode: 'mouth', kind: 'opencmp'} / {mode: 'intonation', kind: 'emotion'})
             let updatePipHook = null;    // スマホの小さい窓を出すか決め直す (あとで用意する)
             let micWanted = false;       // 練習していないときも、マイクをつけておくか (自分で「マイク」のボタンでつけたとき)
+            // イヤホンで自分の声を聞く (2026-12-10 から。js/SelfMonitor.js)。このページを開いている間だけ (残さない)
+            let earOn = false;           // 聞く (確認の音で、スピーカーから出ていないと確かめたあと)。マイクがついている間だけ聞こえる
+            let earChecking = false;     // 確認の音を鳴らして、調べている間
+            let earDevSig = null;        // 確かめたときの、音の機器の一覧 (変わったら止める)
+            let earMon = null;           // SelfMonitor.Monitor (AudioContext ごとに作る)
+            let earSyncSeq = 0;          // つなぎ直しの番号 (あとから呼ばれたほうだけを生かす)
             let devAutoOff = null;       // ほかの画面に切りかえて、自動で切ったもの { cam, mic, takeStopped } (もどったら、つけ直す)
             let focusReady = false;      // 練習ごとの表示の出し分け (applyFocus) を使えるようになったか (起動の最後に true)
             // 口の横の広がりの目盛り: (口幅/目幅 - H_OFFSET) / H_SCALE。くわしくは「口の形の正規化」のところ
@@ -2578,6 +2594,7 @@
                     voiceState.floorDb = -60;
                     voiceState.active = false;
                 }
+                syncEar(); // イヤホンで自分の声を聞いているときは、新しいマイクの音につなぐ
                 renderDevices();
                 return pcm;
             }
@@ -2876,6 +2893,7 @@
 
             async function startTake(mode) {
                 if (activeTake || takeStarting || takeBusy) return;
+                if (earChecking) { toast('確認の音が終わるまで、少しお待ちください'); return; } // 確認の音が録音に入らないように
                 takeStarting = true;
                 stopPlayback();
                 try {
@@ -4073,10 +4091,14 @@
                             practiceState.k = sc0.k;
                             practiceState.kSource = sc0.source;
                         }
-                        const fm = FormantLPC.track(seg, sr, { isVoiced: AudioAnalyzer.voicedLookup(pitch, 0.5) });
+                        const isVoiced = AudioAnalyzer.voicedLookup(pitch, 0.5);
+                        // F1・F2 がゆれていたら、結果と同じように分析の上限周波数を選び直す (2026-12-10 から)
+                        const fm = FormantLPC.stabilize(seg, sr, FormantLPC.track(seg, sr, { isVoiced }), { isVoiced }).frames;
                         if (fm.length >= 5) {
                             const tg = VowelCoach.targetOf(entry.prompt, practiceState.k);
-                            sc = mean(fm.map(p => VowelCoach.score(p.F1, p.F2, tg)));
+                            // 推定のまちがいと思われる点は外す (結果の点数と同じきまり。2026-12-10 から)。残りが 5 つ未満なら全部の点で
+                            const kept = VowelCoach.reliablePoints(fm, fm.map(p => ({ p, v: entry.prompt }))).map(x => x.p);
+                            sc = mean((kept.length >= 5 ? kept : fm).map(p => VowelCoach.score(p.F1, p.F2, tg)));
                         }
                     }
                     const mk = VowelCoach.mark(sc);
@@ -4587,22 +4609,13 @@
                 return [];
             }
 
-            // 図に出す点 [{p: {t, F1, F2}, v: 母音 (分からないときは null)}]。計算の結果 (中央値・判定・CSV) は変えない。
-            // 推定の誤りと思われる点は、図から外す:
+            // 図に出す点 [{p: {t, F1, F2}, v: 母音 (分からないときは null)}]。中央値・CSV は変えない。
+            // 推定の誤りと思われる点は、図から外す (VowelCoach.reliablePoints):
             //  (1) 声の響きとしてありえない値 / (2) となりの時刻 (前後 0.03 秒) の点から大きくはずれた点や、ひとつだけ離れた点 /
             //  (3) 同じ母音の点の集まりから大きくはずれた点 (中央値から、ばらつき (MAD) の 3 倍より遠い点。対数で見る)
+            // 母音の練習の点数 (と判定) も、2026-12-10 から、同じきまりで外したあとの点で出す (VowelCoach.analyzeGuided)
             function vowelMapPoints(take, an) {
                 const all = ((an && an.result && an.result.formants) || []).filter(p => p.F1 > 0 && p.F2 > 0);
-                const plausible = (p) => p.F1 >= 150 && p.F1 <= 1400 && p.F2 >= 450 && p.F2 <= 3600 && p.F2 - p.F1 >= 150;
-                const sorted = all.filter(plausible).sort((a, b) => a.t - b.t);
-                const steady = new Set(sorted.filter((p, i) => {
-                    const nb = [];
-                    for (let j = i - 1; j >= 0 && p.t - sorted[j].t <= 0.031; j--) nb.push(sorted[j]);
-                    for (let j = i + 1; j < sorted.length && sorted[j].t - p.t <= 0.031; j++) nb.push(sorted[j]);
-                    if (nb.length < 2) return false;
-                    const m1 = median(nb.map(q => q.F1)), m2 = median(nb.map(q => q.F2));
-                    return Math.abs(Math.log(p.F1 / m1)) <= 0.22 && Math.abs(Math.log(p.F2 / m2)) <= 0.18;
-                }));
                 let cand, labeled = false;
                 if (take && take.mode === 'vowel' && an.vowel && an.vowel.vowels) {
                     cand = an.vowel.vowels.flatMap(r => r.pts.map(p => ({ p, v: r.v })));
@@ -4617,18 +4630,7 @@
                         cand = all.map(p => ({ p, v: null }));
                     }
                 }
-                const kept = cand.filter(x => steady.has(x.p));
-                const out = [];
-                const byV = {};
-                for (const x of kept) (byV[x.v || '-'] = byV[x.v || '-'] || []).push(x);
-                for (const [v, xs] of Object.entries(byV)) {
-                    if (v === '-' || xs.length < 8) { out.push(...xs); continue; }
-                    const l1 = xs.map(x => Math.log(x.p.F1)), l2 = xs.map(x => Math.log(x.p.F2));
-                    const c1 = median(l1), c2 = median(l2);
-                    const s1 = Math.max(0.04, 1.4826 * median(l1.map(y => Math.abs(y - c1))));
-                    const s2 = Math.max(0.04, 1.4826 * median(l2.map(y => Math.abs(y - c2))));
-                    xs.forEach((x, i) => { if (Math.abs(l1[i] - c1) <= 3 * s1 && Math.abs(l2[i] - c2) <= 3 * s2) out.push(x); });
-                }
+                const out = VowelCoach.reliablePoints(all, cand);
                 return { points: out, labeled, total: cand.length, removed: cand.length - out.length };
             }
 
@@ -6259,6 +6261,14 @@
                     let notice = null, insufficient = false;
                     let vowel = null, scaleInfo = null, complete = true;
                     if (take.mode === 'vowel') {
+                        // 母音ごとの区間で F1・F2 がゆれていたら、分析の上限周波数を選び直す (2026-12-10 から)。
+                        // 部屋の響きや雑音で、「お」「う」の F2 の代わりに F3 を拾うのを減らす。ゆれが小さい母音は、これまでと同じ。
+                        // 図・すべての数値・フレームの CSV も、選び直したあとの値を使う (計算し直しても同じ結果になる)
+                        const fmStable = VowelCoach.stabilizeGuided({
+                            formants: result.formants, log: take.practiceLog, audioStartWall: take.startWall,
+                            samples: take.samples, sampleRate: take.sampleRate, isVoiced: AudioAnalyzer.voicedLookup(result.pitch, 0.5)
+                        });
+                        result.formants = fmStable.formants;
                         const base = { formants: result.formants, log: take.practiceLog, audioStartWall: take.startWall, formFrames: take.formFrames.filter(f => !f.turned) };
                         const g0 = VowelCoach.analyzeGuided(Object.assign({ k: null }, base));
                         const f0 = pitchStats.ready ? pitchStats.medianHz : null;
@@ -6276,6 +6286,12 @@
                             take.scaleAdded = true;
                         }
                         vowel = VowelCoach.analyzeGuided(Object.assign({ k: scaleInfo.k }, base));
+                        // 母音ごとの、F1・F2 を出した分析の上限周波数 (Hz)。記録と CSV に残す
+                        for (const r of vowel.vowels) {
+                            const fi = fmStable.info[r.v];
+                            r.fmCeilHz = fi ? fi.ceilingHz : fmStable.baseCeilingHz;
+                            r.fmSwitched = !!(fi && fi.switched);
+                        }
                         const scored = vowel.vowels.filter(v => v.score != null).length;
                         if (scored === 0) insufficient = true;
                         // 5つの母音がそろったとき (練習の順は あいうえお。2026-12-06 までは あえいうえおあお の8つで、同じ母音は1つにまとめていた)
@@ -6536,16 +6552,20 @@
                 if (vowel && vowel.medians && Object.keys(vowel.medians).length) {
                     vowelMedians = {};
                     for (const [k, m] of Object.entries(vowel.medians)) {
+                        const vr = vowel.vowels.find(x => x.v === k);
                         vowelMedians[k] = {
                             F1: Math.round(m.F1 * 10) / 10,
                             F2: Math.round(m.F2 * 10) / 10,
-                            F3: m.F3 ? Math.round(m.F3 * 10) / 10 : null
+                            F3: m.F3 ? Math.round(m.F3 * 10) / 10 : null,
+                            // F1・F2 を出した分析の上限周波数 (Hz)。2026-12-10 から (それより前の記録にはない)
+                            ceilHz: vr && vr.fmCeilHz ? Math.round(vr.fmCeilHz * 10) / 10 : null
                         };
                     }
                 } else if (take.subMode === 'opencmp') {
                     // 開け方くらべ: 「あー」のフォルマント (声を出している間の中央値)。口を開けるほど F1 が上がる
                     const fm = openFormants(take);
-                    if (fm) vowelMedians = { [take.vowel || 'あ']: fm };
+                    // 分析の上限周波数は、いつもの値 (開け方くらべでは選び直さない)
+                    if (fm) vowelMedians = { [take.vowel || 'あ']: Object.assign({}, fm, { ceilHz: take.sampleRate > 0 ? Math.round(FormantLPC.ceilingOf(take.sampleRate) * 10) / 10 : null }) };
                 }
                 const hum = take.analysis.humming, tr = take.analysis.trace, br = take.analysis.breath;
                 return {
@@ -7393,6 +7413,10 @@
                         if (research && v.score != null && v.F1_sd != null && v.F2_sd != null) {
                             formants.push(`<div><dt>ゆれ SD</dt><dd>F1 ±${v.F1_sd.toFixed(0)} / F2 ±${v.F2_sd.toFixed(0)} Hz</dd></div>`);
                         }
+                        // F1・F2 がゆれていて、分析の上限周波数を下げて選び直した母音 (2026-12-10 から。研究モードだけ)
+                        if (research && v.score != null && v.fmSwitched && v.fmCeilHz) {
+                            formants.push(`<div><dt>分析の上限</dt><dd>${v.fmCeilHz.toFixed(0)} Hz <span class="dev">（F1・F2 がゆれていたため選び直し）</span></dd></div>`);
+                        }
                         const mouth = [];
                         if (v.mouth && v.mouth.cv != null) {
                             // 一人ひとりに合わせた測り方: その人がいちばん大きく動かしたときを 100
@@ -7882,6 +7906,11 @@
             }
             $('audio-out').addEventListener('change', async (e) => {
                 const sel = e.target, id = sel.value;
+                // 自分の声を聞いているときは、止める (新しい出力がスピーカーかもしれないので、もう一度確かめてもらう)
+                if (earOn) {
+                    earOff();
+                    toast('出力を変えたので、自分の声を止めました。聞くときは、もう一度「自分の声」を押してください');
+                }
                 try {
                     await applyAudioOut(id);
                     settings.audioOut = id;
@@ -8780,6 +8809,7 @@
                 demo.audioStream = null;
                 voiceHist.length = 0;
                 voiceState.active = false;
+                syncEar(); // マイクを切ったので、自分の声も止まる (「自分の声」のオンは、そのまま)
                 renderDevices();
                 if (!leaving) setSessionType('playback'); // iPhone: 録音を聞くときに、受話口ではなくスピーカーから鳴るようにする
             }
@@ -8803,9 +8833,19 @@
                 micBtn.setAttribute('aria-pressed', String(micOn));
                 micBtn.dataset.rec = String(rec);
                 $('dev-mic-state').textContent = rec ? '録音中' : micOn ? 'オン' : 'オフ';
-                micBtn.disabled = busy || !!demo.isRecording;
+                micBtn.disabled = busy || !!demo.isRecording || earChecking; // 確認の音の間は、マイクを切らない
                 micBtn.title = busy ? '練習が終わってから、切りかえられます' : micOn ? 'マイクを切る'
                     : 'マイクをつける（練習していないときも、声のようすを出します）';
+                const earBtn = $('btn-dev-ear');
+                if (earBtn) {
+                    earBtn.setAttribute('aria-pressed', String(earOn));
+                    $('dev-ear-state').textContent = earChecking ? '確認中' : earOn ? 'オン' : 'オフ';
+                    // 止めるのは、いつでもできる。つけるのは、練習や録画をしていないときだけ (確認の音が入らないように)
+                    earBtn.disabled = earChecking || (!earOn && (busy || !!demo.isRecording));
+                    earBtn.title = earOn ? '自分の声を聞くのを止める'
+                        : busy ? '練習が終わってから、つけられます'
+                            : 'イヤホンで自分の声を聞く（スピーカーのときは、ハウリングを防ぐためオンになりません）';
+                }
             }
 
             $('btn-dev-cam').addEventListener('click', () => {
@@ -8837,6 +8877,133 @@
                 }
                 renderDevices();
             });
+
+            // ---------- イヤホンで自分の声を聞く (2026-12-10 から。js/SelfMonitor.js) ----------
+            //  - マイクの音を、そのままイヤホンに返す (ブラウザの中だけ。音はどこにも送らない)。マイクがついている間 (練習中など) だけ聞こえる
+            //  - オンにする前に、小さな確認の音を鳴らし、マイクに入ったら (スピーカーから出ている = ハウリングする) オンにしない
+            //  - 音の機器が変わったら (イヤホンを抜いたなど)・出力を選び直したら、止める (もう一度オンにすると、また確かめる)
+            //  - 聞いている間も、ハウリングの兆しを見張り、見つけたら止める
+            //  - 返す大きさ: スマホのマイクは小さく録れる (自動の音量調整を切っているため) ので +15 dB、パソコンはそのまま
+            const EAR_GAIN_DB = ['ios', 'android'].includes(EnvCheck.platform()) ? 15 : 0;
+            const earSupported = () => !!(window.SelfMonitor && window.PcmRecorder);
+            async function audioDevSig() {
+                try {
+                    const ds = await navigator.mediaDevices.enumerateDevices();
+                    return ds.filter(d => d.kind === 'audioinput' || d.kind === 'audiooutput')
+                        .map(d => `${d.kind}|${d.deviceId}|${d.label}`).sort().join('\n');
+                } catch (e) { return ''; }
+            }
+            // パソコンの Chrome・Edge で「音の出力」を選んでいるときは、自分の声と確認の音も、その出力から出す
+            async function applyEarSink(ctx) {
+                if (!ctx || typeof ctx.setSinkId !== 'function' || !canPickOutput) return;
+                let want = settings.audioOut || '';
+                if (want) {
+                    try {
+                        const outs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audiooutput');
+                        if (!outs.some(d => d.deviceId === want)) want = '';
+                    } catch (e) { want = ''; }
+                }
+                const cur = typeof ctx.sinkId === 'string' ? ctx.sinkId : '';
+                if (cur === want) return;
+                try { await ctx.setSinkId(want); } catch (e) { console.warn('自分の声の出力を切りかえられませんでした', e); }
+            }
+            // いまのマイクに合わせて、自分の声をつなぐ・止める。
+            // つなぐ前に、確かめたときから音の機器が変わっていないかを見る (ほかの画面に行っている間にイヤホンを抜いた、など)
+            function syncEar() {
+                const an = demo.audioAnalyzer;
+                const src = an && an.source, ctx = an && an.ctx;
+                const seq = ++earSyncSeq;
+                if (!earOn || !src || !ctx || ctx.state === 'closed' || !earSupported()) {
+                    if (earMon) earMon.detach();
+                    return;
+                }
+                if (earMon && earMon.ctx === ctx && earMon.source === src) return; // もうつないでいる
+                if (earMon) earMon.detach();
+                (async () => {
+                    const sig = await audioDevSig();
+                    if (seq !== earSyncSeq || !earOn) return;
+                    if (sig !== earDevSig) {
+                        earOff();
+                        toast('イヤホンなどの音の機器が変わったので、自分の声を止めました。聞くときは、もう一度「自分の声」を押してください');
+                        return;
+                    }
+                    await applyEarSink(ctx);
+                    const an2 = demo.audioAnalyzer;
+                    if (seq !== earSyncSeq || !earOn || !an2 || an2.ctx !== ctx || an2.source !== src || ctx.state === 'closed') return;
+                    if (!earMon || earMon.ctx !== ctx) {
+                        if (earMon) earMon.dispose();
+                        earMon = new SelfMonitor.Monitor(ctx, { gainDb: EAR_GAIN_DB, onHowl: onEarHowl });
+                    }
+                    earMon.attach(src);
+                })();
+            }
+            function earOff() {
+                earOn = false;
+                earDevSig = null;
+                earSyncSeq++; // つなぎかけていたら、やめる
+                if (earMon) earMon.detach();
+                renderDevices();
+            }
+            function onEarHowl() {
+                earOff();
+                toast('大きな音が続いたので、自分の声を止めました（ハウリングを防ぐため）。スピーカーから音が出ていないか確かめてください。イヤホンで聞いているときは、もう一度「自分の声」を押してください');
+            }
+            async function startEar() {
+                if (!earSupported()) { toast('このブラウザでは、自分の声を聞く機能を使えません'); return; }
+                stopPlayback(); // 録音を聞いている音が、確認のじゃまにならないように
+                earChecking = true;
+                renderDevices();
+                toast('確認の音が鳴ります（約1秒）。声を出さずにお待ちください');
+                let res = null;
+                try {
+                    await ensureMic();
+                    const an = demo.audioAnalyzer;
+                    await applyEarSink(an.ctx);
+                    res = await SelfMonitor.checkOutput(an.ctx, an.source);
+                } catch (e) {
+                    earChecking = false;
+                    handleMicError(e);
+                    maybeReleaseMic();
+                    renderDevices();
+                    return;
+                }
+                earChecking = false;
+                if (res.result === 'ok') {
+                    earOn = true;
+                    earDevSig = await audioDevSig();
+                    maybeReleaseMic(); // 自分で「マイク」をつけていなければ、ここで切る (練習を始めると、またつく)
+                    syncEar();
+                    toast(micIsOn() ? 'イヤホンで自分の声が聞こえるようにしました（Bluetooth のイヤホンでは、少し遅れて聞こえます）'
+                        : 'イヤホンで自分の声が聞こえるようにしました。練習を始めると聞こえます（Bluetooth のイヤホンでは、少し遅れて聞こえます）');
+                } else if (res.result === 'silent') {
+                    toast('マイクの音が届いていないので、確かめられませんでした。マイクが切れていないか確かめてください');
+                } else if (res.result === 'speaker') {
+                    toast('確認の音がマイクに入りました。スピーカーから音が出ているようなので、オンにしませんでした（ハウリングを防ぐため）。イヤホンをつないでから、もう一度押してください');
+                } else if (res.result === 'noisy') {
+                    toast('まわりの音が大きくて、確かめられませんでした。静かなところで、声を出さずに、もう一度押してください');
+                } else {
+                    toast('確かめられませんでした。もう一度押してください');
+                }
+                maybeReleaseMic();
+                renderDevices();
+            }
+            $('btn-dev-ear').addEventListener('click', () => {
+                if (earChecking) return;
+                if (earOn) { earOff(); toast('自分の声を聞くのを止めました'); return; }
+                if (activeTake || takeStarting || takeBusy) { toast('練習が終わってから、つけられます'); return; }
+                if (demo.isRecording) { toast('録画が終わってから、つけられます'); return; }
+                startEar();
+            });
+            if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+                navigator.mediaDevices.addEventListener('devicechange', async () => {
+                    if (!earOn) return;
+                    const sig = await audioDevSig();
+                    if (earOn && sig !== earDevSig) {
+                        earOff();
+                        toast('イヤホンなどの音の機器が変わったので、自分の声を止めました。聞くときは、もう一度「自分の声」を押してください');
+                    }
+                });
+            }
 
             // ほかの画面に切りかえたとき: カメラとマイクを切る (練習の途中なら、その練習を止める)
             let autoOffRunning = false;

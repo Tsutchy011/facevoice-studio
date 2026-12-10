@@ -76,7 +76,11 @@ window.ResearchExport = (function () {
         // 1 = しるしあり、0 = なし。空 = しるしを1つも付けたり外したりしなかった (答えていない) か、ほかの練習
         //  self_voice_forward: 声がしっかり前に出ていた / self_clear_endings: 語尾まではっきり言えていた /
         //  self_weak_sounds: 苦手な音がわかった（例：ラ行、サ行 など）
-        'self_voice_forward', 'self_clear_endings', 'self_weak_sounds'
+        'self_voice_forward', 'self_clear_endings', 'self_weak_sounds',
+        // 2026-12-10 から: 母音ごとの F1・F2 を出した分析の上限周波数 (Hz)。ふだんは 6000 (48 kHz で録音) か 5512.5 (44.1 kHz)。
+        // 母音の練習で F1・F2 がゆれていた母音は、上限を下げて選び直す (48 kHz では 4800 か 4000、44.1 kHz では 4410 か 3675)。
+        // 母音の練習と開け方くらべの記録だけ。それより前の記録は空
+        'a_fm_ceiling_hz', 'i_fm_ceiling_hz', 'u_fm_ceiling_hz', 'e_fm_ceiling_hz', 'o_fm_ceiling_hz'
     ];
 
     const selfCheckCell = (r, i) => (Array.isArray(r.selfCheck) && i < r.selfCheck.length ? (r.selfCheck[i] ? 1 : 0) : '');
@@ -182,7 +186,9 @@ window.ResearchExport = (function () {
             pause_cap_sec: round(r.pauseCapSec, 2),
             self_voice_forward: selfCheckCell(r, 0),
             self_clear_endings: selfCheckCell(r, 1),
-            self_weak_sounds: selfCheckCell(r, 2)
+            self_weak_sounds: selfCheckCell(r, 2),
+            a_fm_ceiling_hz: vf('あ', 'ceilHz'), i_fm_ceiling_hz: vf('い', 'ceilHz'), u_fm_ceiling_hz: vf('う', 'ceilHz'),
+            e_fm_ceiling_hz: vf('え', 'ceilHz'), o_fm_ceiling_hz: vf('お', 'ceilHz')
         };
         return SUMMARY_COLUMNS.map(col => csvEscape(map[col])).join(',');
     }

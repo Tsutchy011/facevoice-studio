@@ -7,7 +7,8 @@
  *    Lobanov 法のように母音空間の広がりまで正規化すると「はっきり発音できているか」が見えなくなるため、
  *    声道長の違いだけを補正するこの方式を使う。
  *  - 母音ごとの得点: 目標楕円の中心からの正規化距離をガウス減衰で 0-100 点に変換し、フレーム平均を取る
- *    (中心=100点、楕円の境界≈61点、境界の2倍≈14点)
+ *    (中心=100点、楕円の境界≈61点、境界の2倍≈14点)。2026-12-10 から、推定のまちがいと思われる点 (reliablePoints で外す点。
+ *    母音の図と同じきまり) は平均に入れない
  *  - 母音空間の広さ: い・え・あ・お・う の中央値を結んだ五角形の面積を、目標の五角形との比 (%) で表す
  *  - 助言: 音響のずれ (F1/F2) と、同じ練習中の口の形 (顎の開き・口角・唇の丸め) の母音間の差を組み合わせる
  *  - 点数 (0-100) は計算と記録に使い続けるが、画面では既定で出さない。そのときの伝え方 (ことば) は
@@ -87,6 +88,42 @@ window.VowelCoach = (function () {
     function score(f1, f2, v) {
         const d2 = Math.pow((f1 - v.f1) / v.r1, 2) + Math.pow((f2 - v.f2) / v.r2, 2);
         return 100 * Math.exp(-0.5 * d2);
+    }
+
+    /**
+     * 推定のまちがいと思われる点を外す。母音の図 (FaceVoice_studio.html の vowelMapPoints) と、母音の点数で、同じきまりを使う
+     * (点数に使うのは 2026-12-10 から):
+     *  (1) 声の響きとしてありえない値 / (2) となりの時刻 (前後 0.03 秒) の点から大きくはずれた点や、ひとつだけ離れた点 /
+     *  (3) 同じ母音の点の集まりから大きくはずれた点 (中央値から、ばらつき (MAD) の 3 倍より遠い点。対数で見る。8 点以上のとき)
+     * 中央値は、図で使ってきた形 (並べたときの真ん中。数が偶数のときは、真ん中の2つの大きいほう) のまま
+     * @param all   録音全体のフォルマント [{t, F1, F2}] ((2) の、となりの点を探すのに使う)
+     * @param cand  調べる点 [{p, v}] (p は all の要素そのもの。v は母音、分からないときは null)
+     * @returns 残した点 [{p, v}]
+     */
+    function reliablePoints(all, cand) {
+        const mid = (a) => { const s = [...a].sort((p, q) => p - q); return s[Math.floor(s.length / 2)]; };
+        const plausible = (p) => p.F1 >= 150 && p.F1 <= 1400 && p.F2 >= 450 && p.F2 <= 3600 && p.F2 - p.F1 >= 150;
+        const sorted = (all || []).filter(p => p && p.F1 > 0 && p.F2 > 0 && plausible(p)).sort((a, b) => a.t - b.t);
+        const steady = new Set(sorted.filter((p, i) => {
+            const nb = [];
+            for (let j = i - 1; j >= 0 && p.t - sorted[j].t <= 0.031; j--) nb.push(sorted[j]);
+            for (let j = i + 1; j < sorted.length && sorted[j].t - p.t <= 0.031; j++) nb.push(sorted[j]);
+            if (nb.length < 2) return false;
+            const m1 = mid(nb.map(q => q.F1)), m2 = mid(nb.map(q => q.F2));
+            return Math.abs(Math.log(p.F1 / m1)) <= 0.22 && Math.abs(Math.log(p.F2 / m2)) <= 0.18;
+        }));
+        const out = [];
+        const byV = {};
+        for (const x of (cand || [])) if (steady.has(x.p)) (byV[x.v || '-'] = byV[x.v || '-'] || []).push(x);
+        for (const [v, xs] of Object.entries(byV)) {
+            if (v === '-' || xs.length < 8) { out.push(...xs); continue; }
+            const l1 = xs.map(x => Math.log(x.p.F1)), l2 = xs.map(x => Math.log(x.p.F2));
+            const c1 = mid(l1), c2 = mid(l2);
+            const s1 = Math.max(0.04, 1.4826 * mid(l1.map(y => Math.abs(y - c1))));
+            const s2 = Math.max(0.04, 1.4826 * mid(l2.map(y => Math.abs(y - c2))));
+            xs.forEach((x, i) => { if (Math.abs(l1[i] - c1) <= 3 * s1 && Math.abs(l2[i] - c2) <= 3 * s2) out.push(x); });
+        }
+        return out;
     }
 
     /** 母音ごとの中央値 {あ:{F1,F2}, ...} から声道長の倍率を推定 (3母音以上が必要) */
@@ -170,6 +207,52 @@ window.VowelCoach = (function () {
      * @param opts.trimStartMs 提示直後の反応時間として除く長さ (既定 600ms)
      * @param opts.trimEndMs   提示の最後に除く長さ (既定 150ms)
      */
+    /**
+     * 母音の練習 (2026-12-10 から): 母音ごとの区間で F1・F2 がゆれているときだけ、分析の上限周波数を選び直す
+     * (FormantLPC.stabilize)。部屋の響きや雑音で、「お」「う」の F2 の代わりに F3 を拾うのを減らす。
+     * ゆれが小さい区間は、録音全体の分析 (formants) のまま。区間は analyzeGuided と同じ (提示から 600 ms 後〜終わりの 150 ms 前)
+     * @param opts.formants  録音全体のフォルマント (FormantLPC.track の結果。t は録音の先頭からの秒)
+     * @param opts.log, opts.audioStartWall, opts.trimStartMs, opts.trimEndMs  analyzeGuided と同じ
+     * @param opts.samples, opts.sampleRate  録音の波形
+     * @param opts.isVoiced  (録音の先頭からの秒) => boolean
+     * @returns {formants, baseCeilingHz, info: {あ: {ceilingHz, switched, mad0, mad}, ...}}
+     *          ceilingHz: その母音の F1・F2 を出した分析の上限周波数 (選び直さなかったときは baseCeilingHz)
+     */
+    function stabilizeGuided(opts) {
+        const LPC = window.FormantLPC;
+        let formants = opts.formants || [];
+        const x = opts.samples, sr = opts.sampleRate;
+        const out = { formants, baseCeilingHz: null, info: {} };
+        if (!LPC || !LPC.stabilize || !x || !x.length || !(sr > 0)) return out;
+        out.baseCeilingHz = LPC.ceilingOf(sr);
+        const log = (opts.log || []).filter(e => e.endTime && BASE.some(b => b.t === e.prompt));
+        const t0 = opts.audioStartWall || 0;
+        const trimS = opts.trimStartMs != null ? opts.trimStartMs : 600;
+        const trimE = opts.trimEndMs != null ? opts.trimEndMs : 150;
+        for (const e of log) {
+            const a = (e.startTime + trimS - t0) / 1000, b = (e.endTime - trimE - t0) / 1000;
+            const from = Math.max(0, Math.floor(a * sr)), to = Math.min(x.length, Math.ceil(b * sr));
+            if (!(b > a) || to - from < sr * 0.1) continue;
+            const inWin = (p) => p.t >= a && p.t <= b;
+            const base = formants.filter(p => inWin(p) && p.F1 > 0 && p.F2 > 0);
+            const off = from / sr;
+            const st = LPC.stabilize(x.subarray(from, to), sr, base, {
+                isVoiced: opts.isVoiced ? (t) => opts.isVoiced(t + off) : null
+            });
+            // 同じ母音が2回以上あるとき (以前の あえいうえおあお の記録) は、いちばん低い上限を残す
+            const prev = out.info[e.prompt];
+            if (!prev || st.ceilingHz < prev.ceilingHz) {
+                out.info[e.prompt] = { ceilingHz: st.ceilingHz, switched: st.switched || !!(prev && prev.switched), mad0: st.mad0, mad: st.mad };
+            } else if (st.switched) prev.switched = true;
+            if (st.switched) {
+                const repl = st.frames.map(p => Object.assign({}, p, { t: p.t + off })).filter(inWin);
+                formants = formants.filter(p => !inWin(p)).concat(repl).sort((p, q) => p.t - q.t);
+            }
+        }
+        out.formants = formants;
+        return out;
+    }
+
     function analyzeGuided(opts) {
         const formants = opts.formants || [];
         const log = (opts.log || []).filter(e => e.endTime && BASE.some(b => b.t === e.prompt));
@@ -216,10 +299,16 @@ window.VowelCoach = (function () {
         const kSession = estimateScale(medians);
         const k = opts.k || kSession || 1.15;
 
+        // 点数は、推定のまちがいと思われる点を外して出す (母音の図と同じきまり。2026-12-10 から)。
+        // 中央値・ばらつき・CSV のフレームは、これまでどおり全部の点。外したあとの点が 5 つ未満のときは、全部の点で出す
+        const reliable = reliablePoints(formants, perVowel.flatMap(r => r.pts.map(p => ({ p, v: r.v }))));
         for (const r of perVowel) {
             r.target = targetOf(r.v, k);
             if (r.n >= 5) {
-                r.score = mean(r.pts.map(p => score(p.F1, p.F2, r.target)));
+                const kept = reliable.filter(x => x.v === r.v).map(x => x.p);
+                const use = kept.length >= 5 ? kept : r.pts;
+                r.score = mean(use.map(p => score(p.F1, p.F2, r.target)));
+                r.scoreN = use.length; // 点数に使った点の数
                 r.dev1 = (r.F1 - r.target.f1) / r.target.r1;
                 r.dev2 = (r.F2 - r.target.f2) / r.target.r2;
             } else {
@@ -371,9 +460,9 @@ window.VowelCoach = (function () {
 
     return {
         BASE, ORDER, PRACTICE_ORDER, VOWELS, VOICE_TYPES, FORM_TIPS, STATE_WORDS,
-        targets, targetOf, score, estimateScale, defaultScaleFromF0, spacePct, polygonArea,
+        targets, targetOf, score, reliablePoints, estimateScale, defaultScaleFromF0, spacePct, polygonArea,
         toBark, computeMetrics,
         loadPersonalScale, addPersonalScale, resetPersonalScale,
-        analyzeGuided, hints, mark, compareWord
+        analyzeGuided, stabilizeGuided, hints, mark, compareWord
     };
 })();

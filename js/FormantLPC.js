@@ -10,6 +10,11 @@
  *   4. 自己相関法 + Levinson-Durbin で 12 次の LPC 係数
  *   5. 予測多項式の根からフォルマント周波数と帯域幅を求める
  * という手順で推定する。
+ *
+ * stabilize (2026-12-10 から): 同じ母音をのばしている区間で F1・F2 がゆれているときだけ、分析の上限周波数を下げた設定
+ * (約 4.8 kHz・約 4 kHz。どちらも 10 次 = フォルマント 5 つぶん) も試し、F1・F2 がいちばん安定するものを選ぶ
+ * (Escudero ら 2009 の、話者・母音ごとに上限を選ぶ考え方)。部屋の響きや雑音で F2 の山の帯域が広がり、
+ * 帯域の広い根を外すきまりで F2 が外れて、F3 を F2 と取り違えるのを減らす (「お」「う」で起きやすい)。
  * Exported as global object for non-module usage
  */
 window.FormantLPC = (function () {
@@ -177,10 +182,11 @@ window.FormantLPC = (function () {
      * @param opts.hopMs, opts.winMs, opts.order
      * @param opts.isVoiced (tSec) => boolean  有声フレームだけを分析する判定 (ピッチ検出結果など)
      * @param opts.gateDb  最大フレームから何 dB 以内を対象にするか (既定 35)
+     * @param opts.factor  間引き率 (2026-12-10 から。省略時は chooseFactor。上限周波数 = sampleRate / factor / 2)
      * @returns [{t, F1, F2, F3, B1, B2, db}]  t はフレーム中心の秒
      */
     function track(data, sampleRate, opts = {}) {
-        const factor = chooseFactor(sampleRate);
+        const factor = opts.factor >= 1 ? Math.round(opts.factor) : chooseFactor(sampleRate);
         const fs = sampleRate / factor;
         const order = opts.order || 12;
         const hopMs = opts.hopMs || 10, winMs = opts.winMs || 25;
@@ -249,5 +255,71 @@ window.FormantLPC = (function () {
         return pickFormants(res.cands, fs);
     }
 
-    return { track, estimateBuffer, decimate, chooseFactor, levinson, polyRoots };
+    // ---- 区間ごとに、分析の上限周波数を選び直す (2026-12-10 から) ----
+
+    /** ふだんの分析の上限周波数 (Hz) */
+    function ceilingOf(sampleRate, factor) {
+        return sampleRate / (factor || chooseFactor(sampleRate)) / 2;
+    }
+
+    /**
+     * F1・F2 のゆれ: log F1 と log F2 それぞれの「中央値からの差の絶対値」の中央値 (MAD) の和。
+     * 0.10 は、F1・F2 がそれぞれ中央値から約 5 % ずつゆれている程度。5 フレーム未満は Infinity
+     */
+    function madLog(frames) {
+        const pts = (frames || []).filter(p => p.F1 > 0 && p.F2 > 0);
+        if (pts.length < 5) return Infinity;
+        const med = (a) => { const q = Float64Array.from(a).sort(); return q[q.length >> 1]; };
+        const l1 = pts.map(p => Math.log(p.F1)), l2 = pts.map(p => Math.log(p.F2));
+        const m1 = med(l1), m2 = med(l2);
+        return med(l1.map(v => Math.abs(v - m1))) + med(l2.map(v => Math.abs(v - m2)));
+    }
+
+    /** 上限周波数を下げた分析の候補: 約 4.8 kHz と約 4 kHz (間引いたあと約 9.6 kHz・約 8 kHz)。どちらも 10 次 */
+    function lowerCeilings(sampleRate) {
+        const base = chooseFactor(sampleRate);
+        const out = [];
+        for (const fsTarget of [9600, 8000]) {
+            const factor = Math.max(1, Math.round(sampleRate / fsTarget));
+            if (factor <= base || out.some(o => o.factor === factor)) continue;
+            out.push({ factor, order: 10, ceilingHz: ceilingOf(sampleRate, factor) });
+        }
+        return out;
+    }
+
+    /**
+     * 1つの母音をのばしている区間で、F1・F2 がゆれているとき (madLog > threshold) だけ、上限周波数を下げた分析も試し、
+     * ゆれがいちばん小さいものを選ぶ。選び直すのは、ゆれがはっきり小さくなったとき (ふだんの分析の minRatio 倍以下、
+     * かつ 0.005 以上小さい) だけ。ゆれが小さいときは、ふだんの分析をそのまま返す。
+     * (minRatio 0.8: 44.1 kHz の高い声の「あ」で、ゆれが少し減っただけの分析に切りかえて F2 がずれたのを防ぐ)
+     * @param seg   その区間の波形 (Float32Array)
+     * @param sampleRate
+     * @param base  その区間の、ふだんの分析 (track) の結果
+     * @param opts.isVoiced (tSec: 区間の先頭からの秒) => boolean
+     * @param opts.threshold  ゆれの境目 (既定 0.10)
+     * @param opts.minRatio   選び直すのに必要な、ゆれの比 (既定 0.8)
+     * @returns {frames, switched, ceilingHz, mad0, mad}  frames の t は区間の先頭からの秒
+     */
+    function stabilize(seg, sampleRate, base, opts = {}) {
+        const th = opts.threshold != null ? opts.threshold : 0.10;
+        const minRatio = opts.minRatio != null ? opts.minRatio : 0.8;
+        const mad0 = madLog(base);
+        const res = { frames: base || [], switched: false, ceilingHz: ceilingOf(sampleRate), mad0, mad: mad0 };
+        if (!(mad0 > th) || !seg || !seg.length) return res;
+        let best = null, bm = mad0;
+        for (const alt of lowerCeilings(sampleRate)) {
+            const fr = track(seg, sampleRate, { factor: alt.factor, order: alt.order, isVoiced: opts.isVoiced, gateDb: opts.gateDb });
+            const m = madLog(fr);
+            if (m < bm - 0.005 && m <= minRatio * mad0) { bm = m; best = { fr, alt }; }
+        }
+        if (best) {
+            res.frames = best.fr;
+            res.switched = true;
+            res.ceilingHz = best.alt.ceilingHz;
+            res.mad = bm;
+        }
+        return res;
+    }
+
+    return { track, estimateBuffer, decimate, chooseFactor, levinson, polyRoots, ceilingOf, madLog, lowerCeilings, stabilize };
 })();
