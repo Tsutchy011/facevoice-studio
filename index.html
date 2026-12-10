@@ -253,7 +253,7 @@
 
                     <!-- カメラとマイク: いつでも切ったり、つけたりできる。マイクは、録音するあいだだけ自動でつく。
                          ほかのタブやアプリに切りかえたときは、どちらも自動で切る -->
-                    <div class="device-bar" id="device-bar" role="group" aria-label="カメラ・マイク・自分の声">
+                    <div class="device-bar" id="device-bar" role="group" aria-label="カメラとマイク">
                         <button type="button" class="dev-btn" id="btn-dev-cam" aria-pressed="false">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 7l-7 5 7 5V7z"></path><rect x="1" y="5" width="15" height="14" rx="2"></rect><line class="dev-slash" x1="2" y1="2" x2="22" y2="22"></line></svg>
                             <span class="dev-name">カメラ</span><span class="dev-state" id="dev-cam-state">オフ</span>
@@ -262,8 +262,10 @@
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0"></path><line x1="12" y1="17" x2="12" y2="21"></line><line class="dev-slash" x1="2" y1="2" x2="22" y2="22"></line></svg>
                             <span class="dev-name">マイク</span><span class="dev-state" id="dev-mic-state">オフ</span>
                         </button>
-                        <!-- 2026-12-10 から: イヤホンで自分の声を聞く。オンにする前に確認の音を鳴らし、スピーカーのとき (ハウリングする) はオンにしない -->
-                        <button type="button" class="dev-btn" id="btn-dev-ear" aria-pressed="false">
+                        <!-- 2026-12-10 から: イヤホンで自分の声を聞く。オンにする前に確認の音を鳴らし、スピーカーのとき (ハウリングする) はオンにしない。
+                             お手本の声に近づける練習で使う予定なので、今は画面に出さない (hidden。同じ日の夜から)。出すときは、
+                             hidden を外し、上の aria-label を「カメラ・マイク・自分の声」、ヘルプの #help-ear の hidden も外す -->
+                        <button type="button" class="dev-btn" id="btn-dev-ear" aria-pressed="false" hidden>
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path><line class="dev-slash" x1="2" y1="2" x2="22" y2="22"></line></svg>
                             <span class="dev-name">自分の声</span><span class="dev-state" id="dev-ear-state">オフ</span>
                         </button>
@@ -1153,7 +1155,8 @@
                 <summary>カメラやマイクを切りたい（いつ使われる？）</summary>
                 <div class="help-body">映像の下の「カメラ」「マイク」のボタンで、いつでも切ったり、つけたりできます。マイクは、練習で録音するあいだ（と、マイクのチェックのあいだ）だけ自動でつき、終わると切れます。ほかのタブやアプリに切りかえると、カメラもマイクも自動で切り、このページにもどると、カメラをもう一度つけます。練習の途中で切りかえたときは、その練習を止めます（記録には残しません）。</div>
             </details>
-            <details id="help-ear">
+            <!-- 「自分の声」のボタンを出すまでは、このヘルプも出さない (2026-12-10 夜から) -->
+            <details id="help-ear" hidden>
                 <summary>イヤホンで自分の声を聞きたい</summary>
                 <div class="help-body">イヤホンやヘッドホンをつないでから、映像の下の「自分の声」を押してください。小さな確認の音（約1秒）が鳴り、スピーカーから音が出ていないことを確かめてから、オンになります（スピーカーのままだと、ハウリングになるため）。オンのときは、マイクがついている間（練習中など）、自分の声がイヤホンから聞こえます。Bluetooth のイヤホンでは、少し遅れて聞こえます。イヤホンを抜いたときや、大きな音が続いたときは、自動で止まります。</div>
             </details>
