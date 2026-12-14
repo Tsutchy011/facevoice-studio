@@ -3253,3 +3253,172 @@ html.lang-en .artic-char { flex-direction: column; gap: 2px; }
 .about-copy { margin: 0 0 6px; font-size: 0.9375rem; font-weight: 700; color: var(--text); }
 .about-lesson { margin: 0; font-size: 0.9375rem; line-height: 1.7; color: var(--text-2); }
 .welcome-copy { margin: 4px 0 0; text-align: center; font-size: 0.8125rem; color: var(--muted); }
+
+/* ---- はじめての案内: チュートリアルを見るか、たずねる (2026-12-14 から) ---- */
+html[data-welcome="ask"] .welcome-go,
+html:not([data-welcome="ask"]) .welcome-ask { display: none !important; }
+.welcome-ask-q { margin: 0; font-size: 1.125rem; font-weight: 700; line-height: 1.5; text-align: center; color: var(--text); }
+/* チュートリアルの1つめ (カメラやマイクの「許可」)。カメラのボタンの上に出す */
+.welcome-tour .gt-count { background: var(--surface); }
+.welcome-tour {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-s);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+/* ---- チュートリアル (js/GuidedTour.js。2026-12-14 から) ---- */
+.gt-layer { position: fixed; inset: 0; z-index: 1100; pointer-events: none; }
+.gt-dim { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); }
+.gt-block { position: fixed; pointer-events: auto; }   /* 押せないところ (色はつけない。暗くするのは .gt-spot の影) */
+.gt-spot {
+  position: fixed;
+  border-radius: 12px;
+  color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent), 0 0 0 200vmax rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  transition: left 0.18s ease, top 0.18s ease, width 0.18s ease, height 0.18s ease;
+}
+/* 押してもらうところは、枠のまわりが波のように光る */
+.gt-spot::after { content: ""; position: absolute; inset: -3px; border-radius: inherit; }
+.gt-layer[data-mode="click"] .gt-spot::after { animation: gt-ring 1.5s ease-out infinite; }
+@keyframes gt-ring {
+  from { box-shadow: 0 0 0 0 currentColor; opacity: 0.85; }
+  to { box-shadow: 0 0 0 16px currentColor; opacity: 0; }
+}
+.gt-pop {
+  position: fixed;
+  pointer-events: auto;
+  box-sizing: border-box;
+  max-height: calc(100vh - 20px);
+  overflow-y: auto;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+  padding: 10px 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  outline: none;
+}
+.gt-head { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+.gt-count {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border-radius: 999px;
+  padding: 2px 10px;
+  align-self: flex-start;
+}
+.gt-head .gt-count { align-self: center; }
+.gt-close {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin: 0 -8px 0 auto;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.375rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.gt-close:hover { background: var(--surface-2); color: var(--text); }
+.gt-title { font-size: 1.0625rem; font-weight: 700; line-height: 1.55; }
+.gt-text p { margin: 0; font-size: 0.9375rem; line-height: 1.7; color: var(--text-2); }
+.gt-text p + p { margin-top: 4px; }
+.gt-text:empty { display: none; }
+.gt-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 2px; }
+.gt-actions .btn { min-height: 44px; }
+.gt-arrow {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  transform: rotate(45deg);
+}
+.gt-pop[data-side="below"] .gt-arrow { top: -8px; border-right: 0; border-bottom: 0; }
+.gt-pop[data-side="above"] .gt-arrow { bottom: -8px; border-left: 0; border-top: 0; }
+.gt-pop[data-side="none"] .gt-arrow { display: none; }
+/* 場所を知らせる小さなふきだし (「チュートリアルは、ここ（？）から…」)。暗くしない。
+   下のボタンの列 (600) より上、シート (800〜) より下 (シートを開いたら、その下にかくれる) */
+.gt-hint {
+  position: fixed;
+  z-index: 700;
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: min(300px, calc(100vw - 20px));
+  box-sizing: border-box;
+  padding: 10px 6px 10px 14px;
+  background: var(--btn-primary-bg);
+  color: var(--on-accent);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.6;
+}
+.gt-hint .gt-arrow { top: -6px; width: 12px; height: 12px; margin-left: -6px; border: 0; background: var(--btn-primary-bg); }
+.gt-hint-text { flex: 1; padding-top: 2px; }
+.gt-hint-close {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 1.125rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.gt-hint-close:hover { background: rgba(255, 255, 255, 0.18); }
+@media (prefers-reduced-motion: reduce) {
+  .gt-spot { transition: none; }
+  .gt-layer[data-mode="click"] .gt-spot::after { animation: none; box-shadow: 0 0 0 6px currentColor; opacity: 0.35; }
+}
+
+/* ---- 「いまの口の形」のくわしい表示と説明 (2026-12-14 から、はじめはたたむ) ---- */
+.realtime-details { border-top: 1px solid var(--border); padding-top: 12px; }
+.realtime-summary {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 44px;
+  list-style: none;
+  cursor: pointer;
+}
+.realtime-summary::-webkit-details-marker { display: none; }
+.realtime-summary-main { display: flex; align-items: center; gap: 8px; font-size: 1rem; font-weight: 700; color: var(--text); }
+/* 開け閉めの印 (∨ / ∧) */
+.realtime-summary-main::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: -4px 4px 0 auto;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+}
+.realtime-details[open] .realtime-summary-main::after { margin-top: 4px; transform: rotate(-135deg); }
+.realtime-summary-hint { font-size: 0.875rem; line-height: 1.6; color: var(--muted); }
+.realtime-details[open] .realtime-summary-hint { display: none; }
+.realtime-details > .realtime-block { margin-top: 14px; }
+.realtime-summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.feedback-card.drill-mouth .realtime-summary-hint { display: none; }

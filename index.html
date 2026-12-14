@@ -27,8 +27,11 @@
                 // 文字の大きさの設定と、はじめての方への案内も、描画の前に反映する
                 st = JSON.parse(localStorage.getItem('fvs_settings_v1') || 'null');
                 if (st && (st.textSize === 'l' || st.textSize === 'xl')) root.dataset.text = st.textSize;
-                if (!localStorage.getItem('fvs_welcome_done_v1')) root.classList.add('first-visit');
-            } catch (e) { root.classList.add('first-visit'); }
+                // チュートリアルを見るかを、まだたずねていないとき (2026-12-14 から) も、はじめに案内の画面を出す
+                var askTour = !localStorage.getItem('fvs_tour_v1');
+                if (!localStorage.getItem('fvs_welcome_done_v1') || askTour) root.classList.add('first-visit');
+                if (askTour) root.dataset.welcome = 'ask';
+            } catch (e) { root.classList.add('first-visit'); root.dataset.welcome = 'ask'; }
             // 使用モード (self = セルフ練習 / research = 指導者・研究)。
             // アドレスに ?mode=research か ?mode=self があればそれを優先し、なければ保存した設定を使う
             var appMode = st && st.appMode === 'research' ? 'research' : 'self';
@@ -50,10 +53,10 @@
         crossorigin="anonymous"></script>
 
     <!-- Custom Styles -->
-    <link rel="stylesheet" href="css/app_style.css?v=24">
+    <link rel="stylesheet" href="css/app_style.css?v=25">
 
     <!-- Local Logic (Loaded as Globals) -->
-    <script src="js/I18nEn.js?v=8"></script>
+    <script src="js/I18nEn.js?v=9"></script>
     <script src="js/RomajiData.js?v=2"></script>
     <script src="js/I18n.js?v=2"></script>
     <script src="js/PhraseWrap.js?v=2"></script>
@@ -65,7 +68,7 @@
     <script src="js/PcmRecorder.js?v=3"></script>
     <script src="js/SelfMonitor.js?v=1"></script>
     <script src="js/CameraManager.js?v=3"></script>
-    <script src="js/TutorialManager.js?v=6"></script>
+    <script src="js/GuidedTour.js?v=2"></script>
     <script src="js/PracticeGuide.js?v=2"></script>
     <script src="js/PracticeHistory.js?v=6"></script>
     <script src="js/SessionTrend.js?v=1"></script>
@@ -554,66 +557,72 @@
 
                     <p class="start-hint" id="start-hint">準備ができたら、画面下の「はじめる」を押してください。</p>
 
-                    <div class="section-sub" id="realtime-title">いまの口の形</div>
-
-                    <div class="realtime-block" id="realtime-block">
-                        <div class="metric">
-                            <div class="metric-head">
-                                <span>口のたての開き</span>
-                                <span class="metric-value" id="val-vertical">0%</span>
+                    <!-- 「いまの口の形」のくわしい表示と説明。2026-12-14 から、はじめはたたんでおく
+                         (いまの値は、映像の横の小さなバーでも見られるので。開け閉めは、ページを開いている間だけ覚える) -->
+                    <details class="realtime-details" id="realtime-details">
+                        <summary class="realtime-summary">
+                            <span class="realtime-summary-main" id="realtime-title">いまの口の形</span>
+                            <span class="realtime-summary-hint">口の開きなど、顔のパラメータのくわしい説明を見たいときは、ここを開きます</span>
+                        </summary>
+                        <div class="realtime-block" id="realtime-block">
+                            <div class="metric">
+                                <div class="metric-head">
+                                    <span>口のたての開き</span>
+                                    <span class="metric-value" id="val-vertical">0%</span>
+                                </div>
+                                <div class="metric-hint" id="hint-vertical">上と下のくちびるの間が、どれだけあいているか</div>
+                                <div class="metric-track">
+                                    <div class="metric-fill vertical" id="bar-vertical"></div>
+                                </div>
                             </div>
-                            <div class="metric-hint" id="hint-vertical">上と下のくちびるの間が、どれだけあいているか</div>
-                            <div class="metric-track">
-                                <div class="metric-fill vertical" id="bar-vertical"></div>
+
+                            <div class="metric">
+                                <div class="metric-head">
+                                    <span>口の横の広がり</span>
+                                    <span class="metric-value" id="val-horizontal">0</span>
+                                </div>
+                                <div class="metric-hint" id="hint-horizontal">いつもの口（力を抜いて閉じた口）を0として、口のはしを横に引くと＋、すぼめると−（うすい帯の中の小さなゆれは0）</div>
+                                <div class="metric-track metric-track-center">
+                                    <div class="metric-dead" id="dead-horizontal" aria-hidden="true"></div>
+                                    <div class="metric-center" aria-hidden="true"></div>
+                                    <div class="metric-fill horizontal" id="bar-horizontal"></div>
+                                </div>
+                            </div>
+
+                            <div class="metric">
+                                <div class="metric-head">
+                                    <span>あごの開き</span>
+                                    <span class="metric-value" id="val-jaw">0%</span>
+                                </div>
+                                <div class="metric-hint" id="hint-jaw">あごが、どれだけ下がっているか</div>
+                                <div class="metric-track">
+                                    <div class="metric-fill jaw" id="bar-jaw"></div>
+                                </div>
+                            </div>
+
+                            <div class="metric">
+                                <div class="metric-head">
+                                    <span>くちびるの丸め</span>
+                                    <span class="metric-value" id="val-round">0%</span>
+                                </div>
+                                <div class="metric-hint" id="hint-round">くちびるを丸くすぼめているか。「お」「う」で大きくなります</div>
+                                <div class="metric-track">
+                                    <div class="metric-fill round" id="bar-round"></div>
+                                </div>
                             </div>
                         </div>
+                    </details>
 
-                        <div class="metric">
-                            <div class="metric-head">
-                                <span>口の横の広がり</span>
-                                <span class="metric-value" id="val-horizontal">0</span>
-                            </div>
-                            <div class="metric-hint" id="hint-horizontal">いつもの口（力を抜いて閉じた口）を0として、口のはしを横に引くと＋、すぼめると−（うすい帯の中の小さなゆれは0）</div>
-                            <div class="metric-track metric-track-center">
-                                <div class="metric-dead" id="dead-horizontal" aria-hidden="true"></div>
-                                <div class="metric-center" aria-hidden="true"></div>
-                                <div class="metric-fill horizontal" id="bar-horizontal"></div>
-                            </div>
+                    <!-- 「練習中の表示: くわしく」のときだけ出す音声モニター -->
+                    <div id="mic-monitor" class="mic-monitor" hidden>
+                        <div class="mic-monitor-head">
+                            <span>声のようす（録音中）</span>
+                            <span>
+                                <span class="formant-chip" id="live-pitch">F0 –</span>
+                                <span class="formant-chip" id="live-formants">F1 – / F2 –</span>
+                            </span>
                         </div>
-
-                        <div class="metric">
-                            <div class="metric-head">
-                                <span>あごの開き</span>
-                                <span class="metric-value" id="val-jaw">0%</span>
-                            </div>
-                            <div class="metric-hint" id="hint-jaw">あごが、どれだけ下がっているか</div>
-                            <div class="metric-track">
-                                <div class="metric-fill jaw" id="bar-jaw"></div>
-                            </div>
-                        </div>
-
-                        <div class="metric">
-                            <div class="metric-head">
-                                <span>くちびるの丸め</span>
-                                <span class="metric-value" id="val-round">0%</span>
-                            </div>
-                            <div class="metric-hint" id="hint-round">くちびるを丸くすぼめているか。「お」「う」で大きくなります</div>
-                            <div class="metric-track">
-                                <div class="metric-fill round" id="bar-round"></div>
-                            </div>
-                        </div>
-
-                        <!-- 「練習中の表示: くわしく」のときだけ出す音声モニター -->
-                        <div id="mic-monitor" class="mic-monitor" hidden>
-                            <div class="mic-monitor-head">
-                                <span>声のようす（録音中）</span>
-                                <span>
-                                    <span class="formant-chip" id="live-pitch">F0 –</span>
-                                    <span class="formant-chip" id="live-formants">F1 – / F2 –</span>
-                                </span>
-                            </div>
-                            <canvas id="liveSpectrum" class="mic-canvas"></canvas>
-                        </div>
+                        <canvas id="liveSpectrum" class="mic-canvas"></canvas>
                     </div>
 
                     <div id="realtime-hidden-note" class="hidden-note" hidden>練習中は表示を隠しています。終わると結果が表示されます。表示は「設定」で戻せます。</div>
@@ -1201,7 +1210,7 @@
                 </div>
             </details>
         </div>
-        <button class="text-link" type="button" id="btn-start-tour">画面の案内を見る</button>
+        <button class="text-link" type="button" id="btn-start-tour">チュートリアルを見る</button>
         <button class="btn btn-secondary sheet-close" type="button" data-close>閉じる</button>
     </div>
 
@@ -1225,8 +1234,20 @@
                 <li><span class="pt-icon" aria-hidden="true">🔒</span><span>録音と映像は、この端末の中だけで使います。インターネットには送りません。</span></li>
                 <li><span class="pt-icon" aria-hidden="true">📒</span><span>練習の記録は、このブラウザの中に残ります。</span></li>
             </ul>
-            <p class="welcome-note">ボタンを押すと、ブラウザが「カメラの使用を許可しますか」とたずねます。「許可」を選んでください。マイクは、練習を始めるときにたずねます。</p>
-            <div class="welcome-actions">
+            <!-- チュートリアルを見るか、たずねる (2026-12-14 から)。答えると、このブラウザでは、もうたずねない (「？」から、いつでも見られる) -->
+            <p class="welcome-note welcome-ask welcome-ask-sub">画面の使い方を、順番に案内します。試しに、練習を1つやってみます（2〜3分）。あとから、右上の「？」でも見られます。</p>
+            <div class="welcome-actions welcome-ask">
+                <p class="welcome-ask-q">チュートリアルを見ますか？</p>
+                <button class="btn btn-primary btn-lg" type="button" id="btn-tour-yes">はい、見る</button>
+                <button class="btn btn-secondary" type="button" id="btn-tour-no">いいえ、見ない</button>
+            </div>
+            <!-- チュートリアルを見るときは、ここが1つめ (カメラやマイクの「許可」) -->
+            <div class="welcome-tour welcome-go" id="welcome-tour" hidden>
+                <span class="gt-count">1 / 8</span>
+                <span>ようこそ！ まずは、カメラやマイクの使用を「許可」してください。</span>
+            </div>
+            <p class="welcome-note welcome-go">ボタンを押すと、ブラウザが「カメラの使用を許可しますか」とたずねます。「許可」を選んでください。マイクは、練習を始めるときにたずねます。</p>
+            <div class="welcome-actions welcome-go">
                 <button class="btn btn-primary btn-lg" type="button" id="btn-welcome-camera">カメラを使ってはじめる</button>
                 <button class="btn btn-secondary" type="button" id="btn-welcome-nocam">カメラなしではじめる（声だけ）</button>
             </div>
@@ -1373,6 +1394,8 @@
             let statusNote = null;       // 状態表示に一時的に出す文 (「結果が出ました」など)
             let faceLandmarker = null;
             let pairSession = null;      // 2テイク連続フロー ({mode: 'mouth', kind: 'opencmp'} / {mode: 'intonation', kind: 'emotion'})
+            let tour = null;             // チュートリアル (2026-12-14 から。js/GuidedTour.js)。はじめて見るときに作る
+            let tourHintPending = false; // チュートリアルを見ないと答えた、はじめての方: カメラの準備がすんだら、「？」から見られることを知らせる
             let updatePipHook = null;    // スマホの小さい窓を出すか決め直す (あとで用意する)
             let micWanted = false;       // 練習していないときも、マイクをつけておくか (自分で「マイク」のボタンでつけたとき)
             // イヤホンで自分の声を聞く (2026-12-10 から。js/SelfMonitor.js)。このページを開いている間だけ (残さない)
@@ -1431,19 +1454,9 @@
             const takesByMode = { breath: [], mouth: [], vowel: [], articulation: [], intonation: [], reading: [], speech: [], file: [] }; // 聞き比べ用 (直近2つ)
 
             // ---------- Core objects ----------
+            // チュートリアルは js/GuidedTour.js で行う (2026-12-14 から)。前の「画面の案内」(TutorialManager.js) は読みこまない
             const demo = new DemoCore(videoElement, canvasElement, {
-                recordLandmarks: false, // このページには座標データの保存がないので、録画中も座標はためない
-                tutorialKey: 'fvs_tutorial_done_v2',
-                autoTutorial: false, // 初回は「はじめての方へ」の画面で説明する。画面の案内は「？」から開ける
-                tutorialSteps: [
-                    { targetId: null, title: "画面の案内", text: "FaceVoice Studio の使い方を、<br>順番に案内します。" },
-                    { targetId: "#mode-tabs", title: "練習の種類", text: "「呼吸」「口の開け方」「母音・滑舌」などの<br>メニューから練習を選びます。" },
-                    { targetId: "#btn-analysis-start", title: "はじめる", text: "押すと練習が始まります。<br>終わると結果が出ます。" },
-                    { targetId: ".view-tabs", title: "画面の切り替え", text: "「練習」「結果」「記録」を<br>ここで切り替えます。" },
-                    { targetId: "#btn-save", title: "録画・保存", text: "映像の録画や、録音の保存は<br>ここから行います。" },
-                    { targetId: "#btn-settings", title: "設定", text: "文字の大きさや、練習中の表示を<br>変えられます。" },
-                    { targetId: "#btn-help", title: "困ったとき", text: "使い方や、困ったときの対処は<br>「？」から見られます。" }
-                ]
+                recordLandmarks: false // このページには座標データの保存がないので、録画中も座標はためない
             });
             window.demo = demo; // デバッグ用
             // スマホでは、声が小さく録音されることが多い (音響分析のため、ブラウザの自動音量調整を切っているので)。
@@ -1774,9 +1787,10 @@
             }
             $('btn-help').addEventListener('click', () => openHelp());
             $('btn-start-tour').addEventListener('click', () => {
+                if (activeTake || takeStarting || takeBusy) { toast('練習が終わってから、見られます'); return; }
                 closeSheets({ immediate: true, restoreFocus: false });
                 switchView('live');
-                if (demo.tutorial) demo.tutorial.start();
+                startTour();
             });
 
             // ---------- お知らせ (アプリ内ブラウザ / カメラとマイクを使えない環境) ----------
@@ -2859,7 +2873,9 @@
                 if (updatePipHook) updatePipHook();
             }
 
-            // 「いまの口の形」の表示。カメラがないとき・練習中に隠す設定のとき・その練習に関係がないときは出さない
+            // 「いまの口の形」の表示。カメラがないとき・練習中に隠す設定のとき・その練習に関係がないときは出さない。
+            // 2026-12-14 から、くわしい表示と説明 (バー4本) は、はじめはたたんでおく (いまの値は、映像の横の小さなバーで見られる)。
+            // 録音中の音声モニター (「練習中の表示: くわしく」) は、たたむ部分の外に置く
             function applyRealtimeVisibility() {
                 applyFocus();
                 const camOn = cameraState === 'on' || cameraState === 'starting';
@@ -2868,11 +2884,8 @@
                 const hide = taking && settings.liveView === 'hide' && activeTake.mode !== 'mouth';
                 const detail = taking && settings.liveView === 'detail' && !(activeTake && activeTake.noAudio);
                 const bars = camOn && currentFocus().bars; // 口のバーを出すか (その練習に関係があるときだけ)
-                const block = $('realtime-block');
-                $('realtime-title').hidden = hide || (!bars && !detail);
-                $('realtime-title').textContent = bars ? (personMouthOn() ? 'いまの口の形（一人ひとりに合わせた値）' : 'いまの口の形') : '声のようす';
-                block.classList.toggle('nocam', !bars);
-                block.hidden = hide || (!bars && !detail);
+                $('realtime-details').hidden = hide || !bars;
+                $('realtime-title').textContent = personMouthOn() ? 'いまの口の形（一人ひとりに合わせた値）' : 'いまの口の形';
                 micMonitor.hidden = !detail;
                 $('realtime-hidden-note').hidden = !hide;
                 $('realtime-advice').hidden = hide || !bars;
@@ -3073,6 +3086,7 @@
                     updatePairReady(); // 始められなかったときは、2回目の案内を出し直す
                     maybeReleaseMic(); // 始められなかったときは、マイクを切る (始まったときは、終わってから)
                     renderDevices();
+                    tourSignal(activeTake ? 'take-start' : 'take-idle'); // チュートリアル: 始められなかったときは、もう一度案内する
                 }
             }
 
@@ -3884,6 +3898,7 @@
                     setDockBusy(false);
                     refreshStatus();
                     maybeReleaseMic(); // 録音が終わったら、マイクを切る (自分でつけたときは、そのまま)
+                    tourSignal('take-idle'); // チュートリアル: 結果が出ずに終わったときは、もう一度案内する
                 }
             }
 
@@ -6199,6 +6214,7 @@
                         window.scrollTo(0, 0);
                         statusNote = insufficient ? null : '結果が出ました';
                         toast(insufficient ? notice : '結果が出ました');
+                        tourSignal('results');
                         return;
                     }
 
@@ -6231,6 +6247,7 @@
                         window.scrollTo(0, 0);
                         statusNote = insufficient ? null : '結果が出ました';
                         toast(insufficient ? notice : '結果が出ました');
+                        tourSignal('results');
                         return;
                     }
 
@@ -6452,6 +6469,7 @@
                             switchView('live');
                             statusNote = '2回目の準備中';
                             toast('1回目が録れました。「2回目をはじめる」を押してください');
+                            tourSignal('pair-first');
                             return;
                         }
                         take.pairTake1 = pairSession.take1;
@@ -6511,6 +6529,7 @@
                     toast(insufficient ? 'うまく録音できませんでした。お知らせを読んで、もう一度ためしてみましょう'
                         : reanalyze ? '計算し直しました'
                             : take.hitLimit ? '録音が5分になったので止めました。結果が出ました' : '結果が出ました');
+                    tourSignal('results');
                 } catch (e) {
                     console.error(e);
                     // 途中で失敗したら、前に出していた結果に戻す (新旧が混ざった表示を残さない)
@@ -8173,7 +8192,7 @@
             function analysisLoop() {
                 const an = demo.audioAnalyzer;
                 if (activeTake && !activeTake.noAudio && an.analyser && !viewsById.live.hidden) {
-                    const monitor = !micMonitor.hidden && !$('realtime-block').hidden; // 「練習中の表示: くわしく」
+                    const monitor = !micMonitor.hidden; // 「練習中の表示: くわしく」
                     const miniChart = activeTake.mode === 'vowel' && !$('practice-vowel').hidden;
                     const pitchGuideLive = activeTake.mode === 'intonation' && activeTake.subMode === 'trace' && !!traceState;
                     if (monitor) drawLiveSpectrum(an.getFrequencyData());
@@ -9610,6 +9629,8 @@
                 if (!demo.isRecording) recordUI(false);
                 refreshStatus();
                 renderDevices();
+                tourSignal('camera', state); // チュートリアル: はじめての方は、カメラの準備がすんだら次へ
+                if (tourHintPending && state !== 'starting' && state !== 'idle') { tourHintPending = false; showTourHint(); }
             }
 
             function resetFaceDisplay() {
@@ -9752,15 +9773,137 @@
             });
 
             // ---------- はじめての方への案内 ----------
-            function showWelcome() {
+            // 2つの段: 'ask' (チュートリアルを見るか、たずねる。2026-12-14 から) → 'go' (カメラを使うかを選ぶ)
+            function setWelcomeStep(step, { touring = false } = {}) {
+                document.documentElement.dataset.welcome = step;
+                $('welcome-tour').hidden = !touring;
+                // 画面が小さいときも、チュートリアルの1つめ (カメラやマイクの「許可」) が見えるように
+                if (touring) { try { $('welcome-tour').scrollIntoView({ block: 'center' }); } catch (e) { /* noop */ } }
+                try { $(step === 'ask' ? 'btn-tour-yes' : 'btn-welcome-camera').focus({ preventScroll: true }); } catch (e) { /* noop */ }
+            }
+            function showWelcome({ ask = false, touring = false } = {}) {
                 setLoading(null);
                 welcomeEl.hidden = false;
-                try { $('btn-welcome-camera').focus({ preventScroll: true }); } catch (e) { /* noop */ }
+                setWelcomeStep(ask ? 'ask' : 'go', { touring });
+                if (touring) startTour({ fromWelcome: true });
             }
             function closeWelcome() {
                 welcomeEl.hidden = true;
+                delete document.documentElement.dataset.welcome;
                 lsSet(WELCOME_KEY, '1');
+                ssSet(TOUR_RESUME_KEY, null);
                 try { btnAnalysisStart.focus({ preventScroll: true }); } catch (e) { /* noop */ }
+            }
+            // チュートリアルを見るか、の答え。答えたら、このブラウザでは、もうたずねない (「？」から、いつでも見られる)
+            function answerTour(yes) {
+                lsSet(TOUR_KEY, yes ? 'yes' : 'no');
+                if (lsGet(WELCOME_KEY)) {
+                    // 前から使っている方: カメラは、前に選んだとおりにする
+                    closeWelcome();
+                    if (settings.useCamera) beginCamera({ retryOnce: true });
+                    else { setLoading(null); setCameraState('off'); }
+                    if (yes) startTour(); else showTourHint();
+                    return;
+                }
+                // はじめての方: 次は、カメラを使うかを選ぶ。見るときは、ここがチュートリアルの1つめ (カメラやマイクの「許可」)
+                ssSet(TOUR_RESUME_KEY, '1'); // カメラを選ぶ前に読み込み直したとき (言語の切りかえなど) は、このタブの中だけ続ける
+                setWelcomeStep('go', { touring: yes });
+                if (yes) startTour({ fromWelcome: true });
+                else tourHintPending = true;
+            }
+            $('btn-tour-yes').addEventListener('click', () => answerTour(true));
+            $('btn-tour-no').addEventListener('click', () => answerTour(false));
+
+            // ---------- チュートリアル (2026-12-14 から。js/GuidedTour.js) ----------
+            // 流れ: ようこそ (カメラとマイクの許可) → 映像と声のようす → 練習メニュー → 試しに「口の開け方」→「開け方くらべ」を押す
+            //       → 「はじめる」(1回目) → 「2回目をはじめる」→ 結果 → 記録 → おわり。練習している間は、ふきだしを出さずに待つ
+            const TOUR_KEY = 'fvs_tour_v1';   // 見るかどうかの答え ('yes' / 'no')。あれば、もうたずねない
+            // はじめての方が答えてから、はじめての案内を終えるまでの印 (sessionStorage。同じタブの中だけ)。
+            // 1度見た方には、なるべく出さない: 日をあらためて開いたときは、チュートリアルを続けない
+            const TOUR_RESUME_KEY = 'fvs_tour_resume';
+            const ssGet = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
+            const ssSet = (k, v) => { try { if (v == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { /* noop */ } };
+            const TOUR_TOTAL = 8;
+            const TOUR_RETRY = 'もう一度、録り直しましょう。マイクが使えないときは、「練習はとばす」で先へ進めます。';
+            function tourSteps(fromWelcome) {
+                const resultsShown = () => !viewsById.analysis.hidden && !$('analysis-results').hidden;
+                const idle = () => !activeTake && !takeStarting && !takeBusy;
+                const noSheet = () => closeSheets({ immediate: true, restoreFocus: false }); // 設定などが開いていたら閉じる (枠の中を隠さないように)
+                const toLive = () => { noSheet(); switchView('live'); };
+                let watch = 0;
+                return [
+                    // 1. ようこそ。はじめての方は、はじめての案内の画面の中で出したので、カメラの準備がすむのを待つ
+                    fromWelcome
+                        ? { id: 'welcome', mode: 'wait', on: { camera: (state, t) => { if (state !== 'starting' && state !== 'idle') t.goto('stage'); } } }
+                        : { id: 'welcome', num: 1, target: null, title: 'ようこそ',
+                            text: 'まずは、カメラやマイクの使用を「許可」してください。\nブラウザに「カメラ（マイク）の使用を許可しますか」とたずねられたら、「許可」を選びます。' },
+                    { id: 'stage', num: 2, target: '.stage-row', title: 'ここに、顔の動きや声のようすが表示されます',
+                      enter: toLive },
+                    { id: 'menu', num: 3, target: '#mode-tabs', title: 'ここから、6つの練習メニューを選べます', enter: toLive },
+                    { id: 'mouth', num: 4, mode: 'click', target: '#mode-tabs button[data-mode="mouth"]',
+                      title: '試しに「口の開け方」の「開け方くらべ」をやってみましょう', text: 'まず、「口の開け方」を押してください。',
+                      skipIf: () => currentMode === 'mouth', enter: toLive },
+                    { id: 'opencmp', num: 4, mode: 'click', target: '#mouth-sub-tabs button[data-sub="opencmp"]',
+                      title: '試しに「口の開け方」の「開け方くらべ」をやってみましょう', text: '次に、「開け方くらべ」を押してください。',
+                      skipIf: () => settings.mouthSub === 'opencmp', enter: toLive },
+                    { id: 'start', num: 5, mode: 'click', target: '#btn-analysis-start', after: 'taking',
+                      title: '「はじめる」で、練習のスタートです',
+                      text: (o) => (o.retry ? TOUR_RETRY + '\n' : '') + '1回目は口を小さく、2回目は口をたてに大きく開けて、「あー」と3秒のばします。画面の案内に合わせてください。\n「はじめる」を押してみましょう。',
+                      extra: { label: '練習はとばす', run: (t) => t.goto('results') },
+                      enter: (t) => { toLive(); if (pairWaitingHere()) t.goto('second'); } },
+                    // 練習している間は、ふきだしを出さずに待つ。知らせがとどかなかったときのために、練習していない時間が続いたら、もう一度案内する
+                    { id: 'taking', mode: 'wait',
+                      enter: (t) => {
+                          let n = 0;
+                          clearInterval(watch);
+                          watch = setInterval(() => {
+                              n = idle() && !openedSheet ? n + 1 : 0; // マイクの許可の説明などが開いている間は待つ
+                              if (n >= 4) t.goto(pairWaitingHere() ? 'second' : 'start', { retry: true });
+                          }, 1000);
+                      },
+                      leave: () => clearInterval(watch),
+                      on: {
+                          'pair-first': (d, t) => t.goto('second'),
+                          results: (d, t) => t.goto('results'),
+                          'take-idle': (d, t) => { if (!openedSheet) t.goto(pairWaitingHere() ? 'second' : 'start', { retry: true }); }
+                      } },
+                    { id: 'second', num: 5, mode: 'click', target: '#btn-analysis-start', click: '#btn-analysis-start, #btn-pair-next', after: 'taking',
+                      title: '1回目が録れました',
+                      text: (o) => (o.retry ? '2回目を、もう一度録り直しましょう。\n' : '') + '次は、口をたてに大きく開けて「あー」と3秒のばします。\n「2回目をはじめる」を押してください。',
+                      extra: { label: '練習はとばす', run: (t) => t.goto('results') },
+                      enter: toLive },
+                    { id: 'results', num: 6, target: () => (resultsShown() ? $('result-summary') : $('tab-analysis')),
+                      title: '練習が終わると、結果が表示されます',
+                      text: () => (resultsShown() ? '' : 'ここ（「結果」）を押すと見られます。'), enter: noSheet },
+                    { id: 'records', num: 7, target: '#tab-report', title: 'これまでの記録は、ここにたまります',
+                      text: '「記録」を押すと、これまでの練習の記録や、変化のようすを見られます。', enter: noSheet },
+                    { id: 'end', num: 8, target: null, title: '以上です。ボイトレに活用してください！',
+                      text: 'チュートリアルは、右上の「？」から、いつでも見られます。', nextLabel: 'おわる' }
+                ];
+            }
+            function startTour({ fromWelcome = false } = {}) {
+                if (!window.GuidedTour || (tour && tour.active)) return;
+                if (activeTake || takeStarting || takeBusy) { toast('練習が終わってから、見られます'); return; }
+                if (!tour) {
+                    tour = new GuidedTour({
+                        total: TOUR_TOTAL,
+                        onEnd: (reason) => {
+                            try { btnAnalysisStart.focus({ preventScroll: true }); } catch (e) { /* noop */ }
+                            if (reason !== 'done') showTourHint(); // 途中でやめたときは、「？」から見られることを知らせる
+                        }
+                    });
+                }
+                tour.start(tourSteps(fromWelcome));
+            }
+            // ページのできごとを、チュートリアルに知らせる (動いていないときは、何もしない)
+            function tourSignal(name, data) {
+                if (tour && tour.active) tour.signal(name, data);
+            }
+            // 「チュートリアルは、ここ（？）から見られます」と、小さなふきだしで知らせる
+            function showTourHint() {
+                setTimeout(() => {
+                    if (window.GuidedTour && !(tour && tour.active) && welcomeEl.hidden) GuidedTour.hint('#btn-help', 'チュートリアルは、ここ（？）から、いつでも見られます');
+                }, 400);
             }
             $('btn-welcome-camera').addEventListener('click', () => {
                 settings.useCamera = true;
@@ -9788,12 +9931,18 @@
             showAdvice(ADVICE_TEXT.nomic, ADVICE_STYLE.nomic);
             analysisLoop();
 
-            // はじめての方には、カメラの許可をたずねる前に説明する
+            // はじめての方には、カメラの許可をたずねる前に説明する。チュートリアルを見るかも、ここで1回だけたずねる (2026-12-14 から。
+            // チュートリアルができる前から使っている方にも、次に開いたときに1回だけたずねる)
             const firstVisit = !lsGet(WELCOME_KEY);
+            const tourAnswer = lsGet(TOUR_KEY);
             document.documentElement.classList.remove('first-visit');
             // iPhone: 前のページ (言語を切りかえる前など) が残した音の種類を、「自動」にもどしておく
             if (EnvCheck.platform() === 'ios') resetSession();
-            if (firstVisit) showWelcome();
+            // 答えたあと、カメラを選ぶ前に読み込み直したとき (言語の切りかえなど。同じタブの中だけ) は、答えのとおりに続ける。
+            // 日をあらためて開いたときは、続けない (1度見た方には、なるべく出さない)
+            const resumeTour = firstVisit && !!tourAnswer && ssGet(TOUR_RESUME_KEY) === '1';
+            if (resumeTour && tourAnswer === 'no') tourHintPending = true;
+            if (firstVisit || !tourAnswer) showWelcome({ ask: !tourAnswer, touring: resumeTour && tourAnswer === 'yes' });
             else if (settings.useCamera) beginCamera({ retryOnce: true });
             else { setLoading(null); setCameraState('off'); }
         };
